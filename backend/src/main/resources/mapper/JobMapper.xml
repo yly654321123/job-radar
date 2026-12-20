@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jobradar.mapper.JobMapper">
+
+    <insert id="insert" parameterType="com.jobradar.model.Job" useGeneratedKeys="true" keyProperty="id">
+        insert into job(user_id, company, job_title, city, salary_min, salary_max, source_url, jd_raw, jd_hash, parse_status)
+        values(#{userId}, #{company}, #{jobTitle}, #{city}, #{salaryMin}, #{salaryMax}, #{sourceUrl}, #{jdRaw}, #{jdHash}, #{parseStatus})
+    </insert>
+
+    <select id="findById" resultType="com.jobradar.model.Job">
+        select j.*, a.id as application_id, a.stage, a.next_action_at, a.next_action_note, a.applied_at
+        from job j
+        left join application a on a.job_id = j.id
+        where j.id = #{id}
+    </select>
+
+    <select id="listByUser" resultType="com.jobradar.model.Job">
+        select j.*,
+               a.id as application_id,
+               a.stage,
+               a.next_action_at,
+               a.next_action_note,
+               a.applied_at,
+               (select ma.total_score from match_analysis ma
+                  where ma.job_id = j.id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as latest_score,
+               (select ma.engine from match_analysis ma
+                  where ma.job_id = j.id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as latest_engine,
+               (select ma.id from match_analysis ma
+                  where ma.job_id = j.id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as latest_analysis_id,
+               (select count(*) from match_analysis ma where ma.job_id = j.id) as analysis_count
+        from job j
+        left join application a on a.job_id = j.id
+        where j.user_id = #{userId}
+        <if test="q != null and q != ''">
+            and (j.company like concat('%', #{q}, '%') or j.job_title like concat('%', #{q}, '%') or j.city like concat('%', #{q}, '%'))
+        </if>
+        <if test="stage != null and stage != ''">
+            and a.stage = #{stage}
+        </if>
+        order by j.id desc
+    </select>
+
+    <update id="updateFields" parameterType="com.jobradar.model.Job">
+        update job
+        set company = #{company}, job_title = #{jobTitle}, city = #{city},
+            salary_min = #{salaryMin}, salary_max = #{salaryMax}, source_url = #{sourceUrl}
+        where id = #{id}
+    </update>
+
+    <update id="updateParseStatus">
+        update job set parse_status = #{parseStatus} where id = #{id}
+    </update>
+
+    <update id="updateHash">
+        update job set jd_hash = #{jdHash} where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from job where id = #{id}
+    </delete>
+</mapper>

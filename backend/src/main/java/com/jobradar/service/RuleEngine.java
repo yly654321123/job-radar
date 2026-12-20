@@ -1,0 +1,346 @@
+package com.jobradar.service;
+
+import com.jobradar.model.Job;
+import com.jobradar.model.JobRequirement;
+import com.jobradar.model.MatchItem;
+import com.jobradar.model.PrepQuestion;
+import com.jobradar.model.Resume;
+import com.jobradar.model.Skill;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 本地规则引擎：未配置 AI 或 AI 调用失败时的降级方案，保证系统始终可用。
+ */
+@Component
+@RequiredArgsConstructor
+public class RuleEngine {
+    private final SkillNormalizer skillNormalizer;
+
+    // ---------------- 简历解析（规则） ----------------
+    public Map<String, Object> parseResume(String rawText) {
+        String text = rawText == null ? "" : rawText;
+        String[] lines = text.split("\\r?\\n");
+        StringBuilder edu = new StringBuilder();
+        StringBuilder exp = new StringBuilder();
+        StringBuilder proj = new StringBuilder();
+        StringBuilder other = new StringBuilder();
+        String mode = "other";
+        for (String raw : lines) {
+            String t = raw.strip();
+            if (t.isEmpty()) continue;
+            String low = t.toLowerCase();
+            if (low.matches("^(教育|教育背景|教育经历).*") && t.length() <= 20) { mode = "edu"; continue; }
+            if (low.matches("^(实习|工作|工作经历|实习经历|实践经历|工作\\s*/\\s*实习经历).*") && t.length() <= 24) { mode = "exp"; continue; }
+            if (low.matches("^(项目|项目经历|项目经验|主要项目).*") && t.length() <= 24) { mode = "proj"; continue; }
+            if (low.matches("^(专业技能|技能|技能清单|技术栈|个人技能|技能特长).*") && t.length() <= 24) { mode = "skill"; continue; }
+            if (low.matches("^(自我评价|个人总结|个人简介|基本信息|联系方式).*") && t.length() <= 24) { mode = "other"; continue; }
+            switch (mode) {
+                case "edu" -> edu.append(t).append('\n');
+                case "exp" -> exp.append(t).append('\n');
+                case "proj" -> proj.append(t).append('\n');
+                case "skill" -> other.append(t).append('\n');
+                default -> {
+                    if (t.matches(".*(大学|学院|本科|硕士|博士|大专|GPA|专业：).*")) edu.append(t).append('\n');
+                    else if (t.matches(".*(实习|任职|公司|岗位：|职责：).*")) exp.append(t).append('\n');
+                    else if (t.matches(".*(项目|系统|平台|负责|实现|开发).*")) proj.append(t).append('\n');
+                    else other.append(t).append('\n');
+                }
+            }
+        }
+        String summary = text.replaceAll("\\s+", " ").trim();
+        if (summary.length() > 80) summary = summary.substring(0, 80) + "…";
+
+        List<Map<String, Object>> skills = new ArrayList<>();
+        for (SkillNormalizer.Extracted e : skillNormalizer.extractFromText(text)) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("name", e.skill().getName());
+            m.put("evidence", e.evidence());
+            skills.add(m);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("summary", summary);
+        out.put("education", limit(edu.toString(), 900));
+        out.put("experiences", limit(exp.toString(), 1200));
+        out.put("projects", limit((proj.length() > 0 ? proj.toString() : other.toString()), 1500));
+        out.put("skills", skills);
+        return out;
+    }
+
+    // ---------------- JD 解析（规则） ----------------
+    public Map<String, Object> parseJob(String rawText) {
+        String text = rawText == null ? "" : rawText;
+        List<String> lines = new ArrayList<>();
+        for (String line : text.split("\\r?\\n")) {
+            String t = cleanBullet(line);
+            if (t.length() >= 4) lines.add(t);
+        }
+        if (lines.size() <= 1) {
+            for (String seg : text.split("(?<=[。；;])")) {
+                String t = cleanBullet(seg);
+                if (t.length() >= 6) lines.add(t);
+            }
+        }
+        List<Map<String, Object>> reqs = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        int count = 0;
+        for (String content : lines) {
+            if (count >= 16) break;
+            if (content.matches("^(公司简介|关于我们|岗位职责|职位描述|任职要求|岗位要求|福利待遇|薪资福利|工作地点)[：:]?$")) continue;
+            boolean nice = content.matches(".*(加分|优先|更佳|最好|bonus|plus).*");
+            String trimmed = content.length() > 200 ? content.substring(0, 200) : content;
+            List<Skill> skills = skillNormalizer.mentioned(trimmed);
+            if (!skills.isEmpty()) {
+                for (Skill s : skills) {
+                    if (count >= 16) break;
+                    String key = (nice ? "N" : "M") + "S" + s.getId();
+                    if (!seen.add(key)) continue;
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("reqType", nice ? "NICE" : "MUST");
+                    m.put("category", "SKILL");
+                    m.put("skill", s.getName());
+                    m.put("content", skillSentence(trimmed, s));
+                    m.put("weight", nice ? 1.5 : 4.0);
+                    reqs.add(m);
+                    count++;
+                }
+                continue;
+            }
+            String category = classify(content);
+            String key = (nice ? "N" : "M") + "T" + hashText(content);
+            if (!seen.add(key)) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("reqType", nice ? "NICE" : "MUST");
+            m.put("category", category);
+            m.put("skill", "");
+            m.put("content", trimmed);
+            m.put("weight", nice ? 1.5 : ("SOFT".equals(category) ? 2.5 : 3.0));
+            reqs.add(m);
+            count++;
+        }
+        if (reqs.isEmpty()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("reqType", "MUST");
+            m.put("category", "OTHER");
+            m.put("skill", "");
+            m.put("content", limit(text.trim(), 200));
+            m.put("weight", 3.0);
+            reqs.add(m);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("requirements", reqs);
+        return out;
+    }
+
+    private String skillSentence(String line, Skill s) {
+        String evidence = skillNormalizer.evidenceFor(line, s);
+        String base = evidence.isBlank() ? line : evidence;
+        return base.length() > 180 ? base.substring(0, 180) : base;
+    }
+
+    private String classify(String content) {
+        if (content.matches(".*(本科|硕士|博士|大专|统招|学历|专业|院校|GPA).*")) return "EDUCATION";
+        if (content.matches(".*(年经验|年.*经验|工作经验|实习经验|工作经历|从业).*")) return "EXPERIENCE";
+        if (content.matches(".*(证书|认证|CET|四六级|英语|软考|资格证).*")) return "CERTIFICATE";
+        if (content.matches(".*(沟通|团队|协作|责任心|抗压|学习能力|积极主动|逻辑思维|表达).*")) return "SOFT";
+        return "OTHER";
+    }
+
+    private String cleanBullet(String raw) {
+        if (raw == null) return "";
+        String t = raw.strip();
+        t = t.replaceFirst("^[•·●▪◦\\-*–—>≥✓]+\\s*", "");
+        t = t.replaceFirst("^\\d+\\s*[.、)）]\\s*", "");
+        t = t.replaceFirst("^[（(]\\d+[)）]\\s*", "");
+        return t.strip();
+    }
+
+    private String hashText(String s) {
+        return Integer.toHexString(s.hashCode());
+    }
+
+    private String limit(String s, int max) {
+        if (s == null) return "";
+        String t = s.strip();
+        return t.length() > max ? t.substring(0, max) : t;
+    }
+
+    // ---------------- 匹配分析（规则） ----------------
+    public List<MatchItem> matchItems(Resume resume, List<JobRequirement> reqs) {
+        List<MatchItem> items = new ArrayList<>();
+        List<Skill> skills = skillNormalizer.allSkills();
+        Map<Long, Skill> skillMap = new HashMap<>();
+        for (Skill s : skills) skillMap.put(s.getId(), s);
+        String raw = resume.getRawText() == null ? "" : resume.getRawText();
+
+        for (JobRequirement req : reqs) {
+            MatchItem it = new MatchItem();
+            it.setRequirementId(req.getId());
+            it.setWeight(req.getWeight() == null ? BigDecimal.valueOf("MUST".equals(req.getReqType()) ? 3.0 : 1.5) : req.getWeight());
+            it.setReqType(req.getReqType());
+            it.setReqContent(req.getContent());
+            it.setReqCategory(req.getCategory());
+
+            Skill skill = req.getSkillId() == null ? null : skillMap.get(req.getSkillId());
+            if (skill == null && req.getContent() != null) {
+                List<Skill> ms = skillNormalizer.mentioned(req.getContent());
+                if (!ms.isEmpty()) skill = ms.get(0);
+            }
+
+            if (skill != null) {
+                String alias = skillNormalizer.findMatchedAlias(raw, skill);
+                if (alias != null) {
+                    it.setMatchLevel("MATCH");
+                    it.setEvidenceQuote(skillNormalizer.evidenceFor(raw, skill));
+                    it.setEvidenceVerified(1);
+                    it.setGapAdvice("");
+                } else {
+                    it.setMatchLevel("GAP");
+                    it.setEvidenceQuote("");
+                    it.setEvidenceVerified(0);
+                    it.setGapAdvice("简历中未体现「" + skill.getName() + "」相关经历，建议补充对应项目、课程实践或技能说明。");
+                }
+            } else {
+                fillNonSkill(it, req, raw);
+            }
+            items.add(it);
+        }
+        return items;
+    }
+
+    private void fillNonSkill(MatchItem it, JobRequirement req, String raw) {
+        String content = req.getContent() == null ? "" : req.getContent();
+        String category = req.getCategory() == null ? "OTHER" : req.getCategory();
+        String shown = content.length() > 40 ? content.substring(0, 40) + "…" : content;
+        switch (category) {
+            case "EDUCATION" -> {
+                String hit = firstHit(raw, "硕士", "博士", "本科", "大专", "在读", "大学", "学院");
+                if (hit != null) {
+                    it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                } else {
+                    it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                    it.setGapAdvice("建议在简历中补充教育背景（学校、专业、学历、时间）。");
+                }
+            }
+            case "EXPERIENCE" -> {
+                String hit = firstHit(raw, "实习", "工作", "项目", "经验");
+                if (hit != null) {
+                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1);
+                    it.setGapAdvice("有相关实践，但需写清时长、职责与可量化成果，建议用 STAR 法则重写。");
+                } else {
+                    it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                    it.setGapAdvice("补充与岗位相关的实习或项目经历，并写明你的职责与成果。");
+                }
+            }
+            case "CERTIFICATE" -> {
+                String hit = firstHit(raw, "CET", "四六级", "英语", "证书", "软考", "认证", "普通话");
+                if (hit != null) {
+                    it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                } else {
+                    it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                    it.setGapAdvice("如已取得相关证书请在简历中补充；若暂无，可说明正在准备。");
+                }
+            }
+            case "SOFT" -> {
+                String hit = firstHit(raw, "沟通", "团队", "协作", "负责", "组织", "学习", "推动", "积极性");
+                if (hit != null) {
+                    it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                } else {
+                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                    it.setGapAdvice("简历中缺少软素质的直接例证，建议在经历中补充协作、推动或沟通的具体事例。");
+                }
+            }
+            default -> {
+                String hit = firstHit(raw, "开发", "设计", "实现", "负责", "优化");
+                if (hit != null) {
+                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1);
+                    it.setGapAdvice("建议对照要求「" + shown + "」补充更直接的项目证据。");
+                } else {
+                    it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                    it.setGapAdvice("简历未体现「" + shown + "」，建议补充相关实践或说明可迁移能力。");
+                }
+            }
+        }
+    }
+
+    private String firstHit(String text, String... words) {
+        for (String w : words) {
+            if (text.contains(w)) return w;
+        }
+        return null;
+    }
+
+    private String sentenceOf(String text, String word) {
+        for (String seg : text.split("[。\\n\\r；;！!？?]+")) {
+            String t = seg.trim();
+            if (t.contains(word)) return t.length() > 280 ? t.substring(0, 280) : t;
+        }
+        return "";
+    }
+
+    // ---------------- 面试题生成（规则） ----------------
+    public List<PrepQuestion> generateQuestions(Job job, List<MatchItem> items) {
+        List<PrepQuestion> out = new ArrayList<>();
+        int gapCount = 0;
+        int techCount = 0;
+        for (MatchItem it : items) {
+            if (gapCount < 2 && "GAP".equals(it.getMatchLevel())) {
+                PrepQuestion q = baseQuestion("GAP");
+                String label = it.getReqContent() == null ? "该项要求" : it.getReqContent();
+                q.setQuestion("岗位要求「" + shorten(label, 60) + "」，而你的简历里暂未体现直接证据。如果面试官追问，你会如何回应并证明自己可以胜任？");
+                q.setAnswerOutline("1. 诚实承认当前差距，不虚构经历；\n2. 关联可迁移的项目/课程经历，说明你已经具备的基础；\n3. 给出具体的补齐计划（练习项目、系统学习、实践产出）；\n4. 表达入职后如何快速验证与迭代。");
+                out.add(q);
+                gapCount++;
+            }
+            if (techCount < 2 && "MUST".equals(it.getReqType()) && "MATCH".equals(it.getMatchLevel())) {
+                PrepQuestion q = baseQuestion("TECH");
+                String label = it.getSkillName() != null && !it.getSkillName().isBlank() ? it.getSkillName() : shorten(it.getReqContent(), 50);
+                q.setQuestion("请结合你的项目经历，说明你对「" + label + "」的理解，以及在实际开发中是如何落地的？");
+                q.setAnswerOutline("1. 一句话说明它解决什么问题；\n2. 结合简历项目讲使用场景与你的具体职责；\n3. 讲一个遇到的坑或优化点（现象 → 原因 → 方案 → 结果）；\n4. 补充适用边界或最佳实践。");
+                out.add(q);
+                techCount++;
+            }
+        }
+        PrepQuestion proj = baseQuestion("PROJECT");
+        proj.setQuestion("请挑选简历中最有代表性的项目，用两分钟介绍：项目目标、你的职责、技术选型、最大难点与量化结果。");
+        proj.setAnswerOutline("按 STAR 组织：背景与目标 → 你的角色 → 关键动作与技术选择 → 可量化结果（性能/效率/用户数）→ 复盘改进。");
+        out.add(proj);
+        PrepQuestion behavior = baseQuestion("BEHAVIOR");
+        behavior.setQuestion("请举一个你在团队协作中推动问题解决的例子，并说明如果重来一次你会怎么做。");
+        behavior.setAnswerOutline("STAR 法则：情境 → 任务 → 行动（突出你的贡献）→ 结果与反思；准备 1 个冲突处理 + 1 个主动推进的例子。");
+        out.add(behavior);
+        String company = job == null ? "" : (job.getCompany() == null ? "" : job.getCompany());
+        String title = job == null ? "" : (job.getJobTitle() == null ? "" : job.getJobTitle());
+        if (!title.isBlank()) {
+            PrepQuestion motivation = baseQuestion("BEHAVIOR");
+            motivation.setQuestion("为什么想应聘" + (company.isBlank() ? "我们" : company) + "的「" + title + "」岗位？你觉得自己最匹配的三点是什么？");
+            motivation.setAnswerOutline("1. 对公司/岗位的理解（结合 JD 与业务）；\n2. 三点匹配：技能证据 + 项目经历 + 个人特质，每点配一个事实；\n3. 表达学习意愿与能带来的价值。");
+            out.add(motivation);
+        }
+        return out;
+    }
+
+    private PrepQuestion baseQuestion(String type) {
+        PrepQuestion q = new PrepQuestion();
+        q.setType(type);
+        q.setSource("RULE");
+        q.setMasteryStatus("NEW");
+        return q;
+    }
+
+    private String shorten(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) + "…" : s;
+    }
+}

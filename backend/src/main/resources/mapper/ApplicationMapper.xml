@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jobradar.mapper.ApplicationMapper">
+
+    <insert id="insert" parameterType="com.jobradar.model.Application" useGeneratedKeys="true" keyProperty="id">
+        insert into application(user_id, job_id, resume_id, stage, next_action_at, next_action_note, closed_reason, applied_at)
+        values(#{userId}, #{jobId}, #{resumeId}, #{stage}, #{nextActionAt}, #{nextActionNote}, #{closedReason}, #{appliedAt})
+    </insert>
+
+    <select id="findById" resultType="com.jobradar.model.Application">
+        select a.*, j.company, j.job_title, j.city, j.salary_min, j.salary_max, r.title as resume_title,
+               (select ma.total_score from match_analysis ma where ma.job_id = a.job_id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as score,
+               (select ma.engine from match_analysis ma where ma.job_id = a.job_id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as engine
+        from application a
+        join job j on j.id = a.job_id
+        left join resume r on r.id = a.resume_id
+        where a.id = #{id}
+    </select>
+
+    <select id="findByJobId" resultType="com.jobradar.model.Application">
+        select a.*, j.company, j.job_title, j.city, j.salary_min, j.salary_max, r.title as resume_title
+        from application a
+        join job j on j.id = a.job_id
+        left join resume r on r.id = a.resume_id
+        where a.job_id = #{jobId}
+    </select>
+
+    <select id="listKanban" resultType="com.jobradar.model.Application">
+        select a.*, j.company, j.job_title, j.city, j.salary_min, j.salary_max,
+               r.title as resume_title,
+               (select ma.total_score from match_analysis ma where ma.job_id = a.job_id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as score,
+               (select ma.engine from match_analysis ma where ma.job_id = a.job_id and ma.status = 'SUCCESS' order by ma.id desc limit 1) as engine,
+               (select count(*) from interview i where i.application_id = a.id) as interview_count
+        from application a
+        join job j on j.id = a.job_id
+        left join resume r on r.id = a.resume_id
+        where a.user_id = #{userId}
+        order by field(a.stage, 'TO_APPLY', 'APPLIED', 'WRITTEN_TEST', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'),
+                 a.next_action_at is null, a.next_action_at asc, a.updated_at desc
+    </select>
+
+    <update id="updateStage">
+        update application
+        set stage = #{stage}, applied_at = #{appliedAt}, closed_reason = #{closedReason}
+        where id = #{id}
+    </update>
+
+    <update id="updateEditable" parameterType="com.jobradar.model.Application">
+        update application
+        set resume_id = #{resumeId}, next_action_at = #{nextActionAt}, next_action_note = #{nextActionNote}
+        where id = #{id}
+    </update>
+
+    <insert id="insertEvent" parameterType="com.jobradar.model.ApplicationEvent" useGeneratedKeys="true" keyProperty="id">
+        insert into application_event(application_id, from_stage, to_stage, note, happened_at)
+        values(#{applicationId}, #{fromStage}, #{toStage}, #{note}, coalesce(#{happenedAt}, now()))
+    </insert>
+
+    <select id="listEvents" resultType="com.jobradar.model.ApplicationEvent">
+        select * from application_event where application_id = #{applicationId} order by happened_at asc, id asc
+    </select>
+</mapper>

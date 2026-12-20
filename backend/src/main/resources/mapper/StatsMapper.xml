@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jobradar.mapper.StatsMapper">
+
+    <select id="currentStageCounts" resultType="map">
+        select stage as stage, count(*) as cnt
+        from application where user_id = #{userId}
+        group by stage
+    </select>
+
+    <select id="reachedCounts" resultType="map">
+        select e.to_stage as stage, count(distinct e.application_id) as cnt
+        from application_event e
+        join application a on a.id = e.application_id
+        where a.user_id = #{userId} and e.to_stage is not null
+        group by e.to_stage
+    </select>
+
+    <select id="eventTrend" resultType="map">
+        select date_format(e.happened_at, '%Y-%m-%d') as day, count(*) as cnt
+        from application_event e
+        join application a on a.id = e.application_id
+        where a.user_id = #{userId} and e.happened_at &gt;= date_sub(curdate(), interval #{days} day)
+        group by date_format(e.happened_at, '%Y-%m-%d')
+    </select>
+
+    <select id="followUps" resultType="map">
+        select a.id as applicationId, a.job_id as jobId, j.company as company, j.job_title as jobTitle,
+               a.stage as stage, a.next_action_at as nextActionAt, a.next_action_note as nextActionNote
+        from application a
+        join job j on j.id = a.job_id
+        where a.user_id = #{userId}
+          and a.stage not in ('REJECTED', 'WITHDRAWN', 'OFFER')
+          and a.next_action_at is not null
+        order by a.next_action_at asc
+        limit 6
+    </select>
+
+    <select id="highMatchUnapplied" resultType="map">
+        select j.id as jobId, a.id as applicationId, j.company as company, j.job_title as jobTitle, j.city as city,
+               ma.total_score as totalScore, ma.engine as engine, ma.id as analysisId
+        from match_analysis ma
+        join job j on j.id = ma.job_id
+        join application a on a.job_id = j.id
+        where ma.user_id = #{userId} and ma.status = 'SUCCESS' and a.stage = 'TO_APPLY'
+          and ma.id = (select max(x.id) from match_analysis x where x.job_id = ma.job_id and x.status = 'SUCCESS')
+          and ma.total_score &gt;= 70
+        order by ma.total_score desc
+        limit 5
+    </select>
+
+    <select id="topGaps" resultType="map">
+        select coalesce(s.name, mi.req_content) as name, count(*) as cnt
+        from match_item mi
+        join match_analysis ma on ma.id = mi.analysis_id
+        left join job_requirement jr on jr.id = mi.requirement_id
+        left join skill s on s.id = jr.skill_id
+        where ma.user_id = #{userId} and ma.status = 'SUCCESS' and mi.match_level = 'GAP'
+          and ma.id = (select max(x.id) from match_analysis x where x.job_id = ma.job_id and x.status = 'SUCCESS')
+        group by coalesce(s.name, mi.req_content)
+        order by cnt desc
+        limit 8
+    </select>
+
+    <select id="scoreBuckets" resultType="map">
+        select floor(total_score / 10) * 10 as bucket, count(*) as cnt
+        from match_analysis ma
+        where ma.user_id = #{userId} and ma.status = 'SUCCESS'
+          and ma.id = (select max(x.id) from match_analysis x where x.job_id = ma.job_id and x.status = 'SUCCESS')
+        group by floor(total_score / 10) * 10
+        order by bucket asc
+    </select>
+
+    <select id="totals" resultType="map">
+        select
+          (select count(*) from job where user_id = #{userId}) as jobs,
+          (select count(*) from resume where user_id = #{userId}) as resumes,
+          (select count(*) from match_analysis where user_id = #{userId} and status = 'SUCCESS') as analyses,
+          (select count(*) from interview where user_id = #{userId}) as interviews,
+          (select count(*) from application where user_id = #{userId} and stage = 'OFFER') as offers
+    </select>
+
+    <select id="weeklyApplied" resultType="int">
+        select count(*) from application
+        where user_id = #{userId} and YEARWEEK(applied_at, 1) = YEARWEEK(curdate(), 1)
+    </select>
+</mapper>
