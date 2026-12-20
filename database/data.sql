@@ -1,0 +1,45 @@
+-- ============================================================
+-- 岗位雷达 基础数据：标准技能词典（供 JD / 简历技能归一化与规则引擎使用）
+-- 执行顺序：先 schema.sql，再 data.sql
+-- ============================================================
+USE job_radar;
+
+INSERT IGNORE INTO skill (name, aliases, category) VALUES
+('Java', 'Java,JavaSE,JavaEE,J2EE', '后端'),
+('Spring Boot', 'SpringBoot,Spring Boot,springboot', '后端'),
+('Spring MVC', 'SpringMVC,Spring MVC', '后端'),
+('Spring Cloud', 'SpringCloud,Spring Cloud', '后端'),
+('MyBatis', 'MyBatis,MyBatis-Plus,Mybatis', '后端'),
+('MySQL', 'MySQL,Mysql,mysql', '数据库'),
+('Redis', 'Redis,redis', '数据库'),
+('PostgreSQL', 'PostgreSQL,Postgres,pg', '数据库'),
+('MongoDB', 'MongoDB,Mongo', '数据库'),
+('Elasticsearch', 'Elasticsearch,ES,elasticsearch', '数据库'),
+('消息队列', '消息队列,RabbitMQ,Kafka,RocketMQ,MQ', '中间件'),
+('Docker', 'Docker,docker,容器', '运维'),
+('Linux', 'Linux,linux,Shell,shell', '运维'),
+('Git', 'Git,git,GitHub,Gitee', '工具'),
+('Maven', 'Maven,maven,Gradle', '工具'),
+('JavaScript', 'JavaScript,JS,js,ES6', '前端'),
+('TypeScript', 'TypeScript,TS,ts', '前端'),
+('Vue', 'Vue,Vue.js,Vue2,Vue3,Vue3', '前端'),
+('React', 'React,React.js,ReactJS', '前端'),
+('HTML/CSS', 'HTML,CSS,HTML5,CSS3,SCSS,Less', '前端'),
+('Node.js', 'Node.js,Node,NodeJS,nodejs', '前端'),
+('Python', 'Python,python', '语言'),
+('Go', 'Golang,Go语言,go', '语言'),
+('C++', 'C++,CPP,c++', '语言'),
+('数据结构', '数据结构,Data Structure', '计算机基础'),
+('算法', '算法,Algorithm,LeetCode,力扣', '计算机基础'),
+('计算机网络', '计算机网络,TCP/IP,HTTP,HTTPS,网络协议', '计算机基础'),
+('操作系统', '操作系统,OS,Linux内核', '计算机基础'),
+('多线程', '多线程,并发,并发编程,JUC,线程池', '计算机基础'),
+('JVM', 'JVM,jvm,Java虚拟机,垃圾回收,GC', '计算机基础'),
+('设计模式', '设计模式,Design Pattern', '计算机基础'),
+('微服务', '微服务,Microservice,分布式,分布式系统', '架构'),
+('RESTful API', 'RESTful,REST,API设计,接口设计', '架构'),
+('单元测试', '单元测试,JUnit,Mockito,测试', '工程'),
+('性能优化', '性能优化,调优,高并发,高可用', '工程'),
+('项目管理', '项目管理,敏捷,Scrum,团队协作', '软技能'),
+('数据分析', '数据分析,SQL分析,Pandas,BI', '数据'),
+('大模型应用', '大模型,LLM,RAG,Prompt,提示词,Agent,AIGC', 'AI');
