@@ -19,6 +19,7 @@ import com.jobradar.model.Skill;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -51,7 +52,9 @@ public class JobService {
         return jobMapper.listByUser(userId, q == null ? null : q.trim(), stage == null ? null : stage.trim());
     }
 
+    @Transactional
     public Map<String, Object> create(Long userId, Requests.JobCreate req) {
+        validateSalary(req.salaryMin(), req.salaryMax());
         Job job = new Job();
         job.setUserId(userId);
         job.setCompany(trim(req.company()));
@@ -89,6 +92,7 @@ public class JobService {
         return detail(userId, job.getId());
     }
 
+    @Transactional
     public Map<String, Object> reparse(Long userId, Long jobId) {
         Job job = mustOwn(userId, jobId);
         runParse(job, true);
@@ -187,6 +191,7 @@ public class JobService {
         return rows;
     }
 
+    @Transactional
     public Map<String, Object> saveRequirements(Long userId, Long jobId, Requests.RequirementsSave req) {
         mustOwn(userId, jobId);
         if (req.requirements() == null || req.requirements().isEmpty()) throw new BizException("至少保留一条岗位要求");
@@ -262,9 +267,7 @@ public class JobService {
         if (req.salaryMin() != null) job.setSalaryMin(req.salaryMin());
         if (req.salaryMax() != null) job.setSalaryMax(req.salaryMax());
         if (req.sourceUrl() != null) job.setSourceUrl(limit(req.sourceUrl().trim(), 600));
-        if (job.getSalaryMin() != null && job.getSalaryMax() != null && job.getSalaryMin() > job.getSalaryMax()) {
-            throw new BizException("薪资下限不能高于上限");
-        }
+        validateSalary(job.getSalaryMin(), job.getSalaryMax());
         jobMapper.updateFields(job);
         return detail(userId, jobId);
     }
@@ -282,6 +285,11 @@ public class JobService {
 
     private String safe(Object o) {
         return o == null ? "" : String.valueOf(o).trim();
+    }
+
+    private void validateSalary(Integer min, Integer max) {
+        if ((min != null && min < 0) || (max != null && max < 0)) throw new BizException("薪资不能为负数");
+        if (min != null && max != null && min > max) throw new BizException("薪资下限不能高于上限");
     }
 
     private String trim(String s) {
