@@ -26,9 +26,13 @@ public class DashboardService {
         LocalDateTime now = LocalDateTime.now();
         List<Interview> upcoming = new ArrayList<>();
         for (Interview it : allInterviews) {
-            if (it.getInterviewTime() != null && it.getInterviewTime().isAfter(now.minusHours(1))) upcoming.add(it);
+            boolean pending = it.getResult() == null || "PENDING".equals(it.getResult());
+            if (it.getInterviewTime() != null && pending && it.getInterviewTime().isAfter(now)) {
+                upcoming.add(it);
+            }
         }
-        if (upcoming.size() > 4) upcoming = upcoming.subList(0, 4);
+        int upcomingCount = upcoming.size();
+        if (upcoming.size() > 4) upcoming = new ArrayList<>(upcoming.subList(0, 4));
 
         Map<String, Long> stageCounts = toCountMap(statsMapper.currentStageCounts(userId));
         long active = 0;
@@ -47,7 +51,7 @@ public class DashboardService {
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("activeApplications", active);
         stats.put("offers", offers);
-        stats.put("upcomingInterviews", upcoming.size());
+        stats.put("upcomingInterviews", upcomingCount);
         Integer weekly = statsMapper.weeklyApplied(userId);
         stats.put("weeklyApplied", weekly == null ? 0 : weekly);
         stats.put("funnel", buildReachedFunnel(statsMapper.reachedCounts(userId)));
