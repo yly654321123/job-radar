@@ -182,8 +182,8 @@ async function save() {
       email: form.email,
       targetRole: form.targetRole,
       targetCity: form.targetCity,
-      expectedSalaryMin: min,
-      expectedSalaryMax: max
+      expectedSalaryMin: min == null ? '' : String(min),
+      expectedSalaryMax: max == null ? '' : String(max)
     })
     auth.setUser(updated)
     fill(updated)

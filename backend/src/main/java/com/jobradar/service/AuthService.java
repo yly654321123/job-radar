@@ -53,17 +53,35 @@ public class AuthService {
     public Map<String, Object> updateProfile(Long userId, Requests.Profile req) {
         User u = userMapper.findById(userId);
         if (u == null) throw new BizException(401, "用户不存在");
-        u.setNickname(blankTo(req.nickname(), u.getNickname()));
-        u.setEmail(blankTo(req.email(), ""));
-        u.setTargetRole(blankTo(req.targetRole(), ""));
-        u.setTargetCity(blankTo(req.targetCity(), ""));
-        u.setExpectedSalaryMin(req.expectedSalaryMin());
-        u.setExpectedSalaryMax(req.expectedSalaryMax());
-        if (req.expectedSalaryMin() != null && req.expectedSalaryMax() != null && req.expectedSalaryMin() > req.expectedSalaryMax()) {
+        if (req.nickname() != null && !req.nickname().isBlank()) {
+            u.setNickname(req.nickname().trim());
+        }
+        if (req.email() != null) u.setEmail(req.email().trim());
+        if (req.targetRole() != null) u.setTargetRole(req.targetRole().trim());
+        if (req.targetCity() != null) u.setTargetCity(req.targetCity().trim());
+        // 薪资：不传（null）保持原值；传空串清空；传数字字符串更新
+        if (req.expectedSalaryMin() != null) u.setExpectedSalaryMin(parseSalary(req.expectedSalaryMin(), "期望薪资下限"));
+        if (req.expectedSalaryMax() != null) u.setExpectedSalaryMax(parseSalary(req.expectedSalaryMax(), "期望薪资上限"));
+        Integer min = u.getExpectedSalaryMin();
+        Integer max = u.getExpectedSalaryMax();
+        if (min != null && max != null && min > max) {
             throw new BizException("期望薪资下限不能高于上限");
         }
         userMapper.updateProfile(u);
         return safeUser(userMapper.findById(userId));
+    }
+
+    private Integer parseSalary(String raw, String label) {
+        if (raw == null || raw.isBlank()) return null;
+        int v;
+        try {
+            v = Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new BizException(label + "需为整数");
+        }
+        if (v < 0) throw new BizException("期望薪资不能为负数");
+        if (v > 10_000_000) throw new BizException(label + "超出合理范围");
+        return v;
     }
 
     private Map<String, Object> buildAuth(User u) {
@@ -86,9 +104,5 @@ public class AuthService {
         m.put("expectedSalaryMax", u.getExpectedSalaryMax());
         m.put("createdAt", u.getCreatedAt());
         return m;
-    }
-
-    private String blankTo(String v, String fallback) {
-        return v == null || v.isBlank() ? fallback : v.trim();
     }
 }
