@@ -78,10 +78,6 @@ public class MatchService {
         return m;
     }
 
-    public void updateItemResume(Long userId, Long jobId, Long resumeId) {
-        // 预留：由 ApplicationService 维护投递所用简历
-    }
-
     private Map<String, Object> parseDimension(String json) {
         if (json == null || json.isBlank()) return null;
         try {
