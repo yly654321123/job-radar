@@ -13,6 +13,7 @@ import com.jobradar.model.Resume;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,7 @@ public class QuestionService {
         return questionMapper.listByJob(userId, jobId);
     }
 
+    @Transactional
     public List<PrepQuestion> generate(Long userId, Long jobId) {
         Job job = mustOwnJob(userId, jobId);
         MatchAnalysis analysis = matchMapper.findLatestSuccessByJob(jobId);
