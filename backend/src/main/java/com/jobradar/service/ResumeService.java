@@ -17,6 +17,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -57,10 +58,12 @@ public class ResumeService {
         return baseMap(mustOwn(userId, id));
     }
 
+    @Transactional
     public Map<String, Object> createFromText(Long userId, Requests.ResumeText req) {
         return baseMap(createRecord(userId, req.title().trim(), req.rawText().trim(), null, null, null));
     }
 
+    @Transactional
     public Map<String, Object> upload(Long userId, MultipartFile file, String title) {
         if (file == null || file.isEmpty()) throw new BizException("请选择 PDF 文件");
         String name = file.getOriginalFilename() == null ? "resume.pdf" : file.getOriginalFilename();
@@ -189,6 +192,7 @@ public class ResumeService {
         return out;
     }
 
+    @Transactional
     public Map<String, Object> saveAsNewVersion(Long userId, Long sourceId, Requests.ResumeVersion req) {
         Resume src = mustOwn(userId, sourceId);
         String rawText = req.rawText() == null || req.rawText().isBlank() ? src.getRawText() : req.rawText().trim();
@@ -224,8 +228,12 @@ public class ResumeService {
         Resume r = new Resume();
         r.setUserId(userId);
         r.setTitle(req.title() == null || req.title().isBlank() ? src.getTitle() : req.title().trim());
-        r.setVersionNo((src.getVersionNo() == null ? 1 : src.getVersionNo()) + 1);
-        r.setIsDefault(src.getIsDefault());
+        int maxVersion = 0;
+        for (Resume item : resumeMapper.listByUser(userId)) {
+            if (item.getVersionNo() != null && item.getVersionNo() > maxVersion) maxVersion = item.getVersionNo();
+        }
+        r.setVersionNo(maxVersion + 1);
+        r.setIsDefault(0);
         r.setOriginalFileName(src.getOriginalFileName());
         r.setFilePath(src.getFilePath());
         r.setRawText(rawText);
@@ -241,12 +249,14 @@ public class ResumeService {
         return baseMap(resumeMapper.findById(r.getId()));
     }
 
+    @Transactional
     public void setDefault(Long userId, Long id) {
         mustOwn(userId, id);
         resumeMapper.clearDefault(userId);
         resumeMapper.setDefault(id);
     }
 
+    @Transactional
     public void delete(Long userId, Long id) {
         Resume r = mustOwn(userId, id);
         resumeMapper.delete(id);
