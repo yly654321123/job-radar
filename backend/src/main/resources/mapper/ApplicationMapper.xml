@@ -47,7 +47,8 @@
 
     <update id="updateEditable" parameterType="com.jobradar.model.Application">
         update application
-        set resume_id = #{resumeId}, next_action_at = #{nextActionAt}, next_action_note = #{nextActionNote}
+        set resume_id = #{resumeId}, next_action_at = #{nextActionAt}, next_action_note = #{nextActionNote},
+            closed_reason = #{closedReason}
         where id = #{id}
     </update>
 

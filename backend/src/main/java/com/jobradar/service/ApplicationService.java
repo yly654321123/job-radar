@@ -14,6 +14,7 @@ import com.jobradar.model.MatchAnalysis;
 import com.jobradar.model.Resume;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -51,6 +52,7 @@ public class ApplicationService {
         return out;
     }
 
+    @Transactional
     public Map<String, Object> changeStage(Long userId, Long appId, Requests.StageChange req) {
         Application app = mustOwn(userId, appId);
         String from = app.getStage();
@@ -111,6 +113,7 @@ public class ApplicationService {
         return detail(userId, appId);
     }
 
+    @Transactional
     public Map<String, Object> addInterview(Long userId, Long appId, Requests.InterviewInput req) {
         Application app = mustOwn(userId, appId);
         int round = req.roundNo() != null && req.roundNo() > 0 ? req.roundNo() : interviewMapper.listByApplication(appId).size() + 1;
