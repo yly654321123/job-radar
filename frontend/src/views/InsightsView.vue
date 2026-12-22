@@ -269,7 +269,8 @@ function gapsOption(gaps) {
       axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(192, 116, 58, .06)' } },
       formatter: (params) => {
         const p = params[0]
-        return `${p.name}<br/>在 <strong>${p.value}</strong> 个岗位的最新分析中被标记为缺口`
+        const label = (p.data && typeof p.data === 'object' && p.data.detail) || p.name
+        return `${label}<br/>在 <strong>${p.value}</strong> 个岗位的最新分析中被标记为缺口`
       }
     },
     xAxis: { type: 'value', minInterval: 1, splitLine: SPLIT_LINE, axisLabel: AXIS_LABEL },
@@ -285,7 +286,7 @@ function gapsOption(gaps) {
       {
         type: 'bar',
         barWidth: 14,
-        data: gaps.map((g) => Number(g.count) || 0),
+        data: gaps.map((g) => ({ value: Number(g.count) || 0, detail: g.detail || g.name })),
         itemStyle: { color: '#C0743A', borderRadius: [0, 3, 3, 0] },
         label: { show: true, position: 'right', color: '#7B8279', fontSize: 11, fontFamily: FONT }
       }

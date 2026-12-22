@@ -92,8 +92,10 @@ public class DashboardService {
         // 技能缺口 Top
         List<Map<String, Object>> topGaps = new ArrayList<>();
         for (Map<String, Object> m : statsMapper.topGaps(userId)) {
+            String full = String.valueOf(m.get("name"));
             Map<String, Object> row = new LinkedHashMap<>();
-            row.put("name", String.valueOf(m.get("name")));
+            row.put("name", gapLabel(full));
+            row.put("detail", full);
             row.put("count", num(m.get("cnt")));
             topGaps.add(row);
         }
@@ -136,6 +138,17 @@ public class DashboardService {
         out.put("currentStages", currentStages);
         out.put("totals", statsMapper.totals(userId));
         return out;
+    }
+
+    /** 缺口图 Y 轴标签：整段要求文本太长时取冒号前的短标题或截断，完整内容放在 detail 里给悬浮提示。 */
+    private String gapLabel(String name) {
+        if (name == null) return "";
+        String t = name.strip();
+        if (t.length() <= 14) return t;
+        int idx = t.indexOf('：');
+        if (idx < 0) idx = t.indexOf(':');
+        if (idx >= 2 && idx <= 14) return t.substring(0, idx).strip();
+        return t.substring(0, 13) + "…";
     }
 
     private List<Map<String, Object>> buildReachedFunnel(List<Map<String, Object>> reached) {
