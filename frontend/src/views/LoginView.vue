@@ -173,12 +173,12 @@ async function submit() {
 
 @media (max-width: 900px) {
   .login-page { grid-template-columns: 1fr; }
-  .login-brand { padding: 26px 24px 22px; }
-  .lb-main { padding: 28px 0 8px; }
-  .lb-desc { margin-top: 14px; }
+  .login-brand { padding: 22px 24px 18px; }
+  .lb-main { padding: 18px 0 6px; }
+  .lb-desc { display: none; }
   .lb-steps { display: none; }
-  .lb-deco { width: 240px; height: 240px; bottom: -60px; }
+  .lb-deco { width: 200px; height: 200px; bottom: -50px; }
   .lb-foot { display: none; }
-  .login-panel { align-items: flex-start; padding: 30px 22px 44px; }
+  .login-panel { align-items: flex-start; padding: 24px 22px 44px; }
 }
 </style>

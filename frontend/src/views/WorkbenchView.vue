@@ -153,7 +153,7 @@
                 <span class="funnel-count mono">{{ f.count }}</span>
               </div>
             </div>
-            <p class="funnel-note">统计口径：曾经到达该阶段的投递数量（含后续被淘汰的投递），首次打开工作台时来自演示数据。</p>
+            <p class="funnel-note">统计口径：曾经到达该阶段的投递数量（含后续被淘汰的投递）；演示账号的初始记录为系统预置样例。</p>
           </section>
         </div>
       </template>
