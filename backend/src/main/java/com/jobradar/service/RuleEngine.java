@@ -231,7 +231,7 @@ public class RuleEngine {
                 // 学历门槛要和简历里的最高学历比：要求硕士、简历是本科，不能算匹配
                 int need = degreeLevel(content);
                 int mine = degreeLevel(raw);
-                String eduHit = firstHit(raw, "大学", "学院", "本科", "硕士", "博士", "大专", "在读");
+                String eduHit = firstHit(raw, "大学", "学院", "本科", "硕士", "博士", "大专", "专科", "高职", "研究生", "在读");
                 if (need < 0 || content.contains("不限")) {
                     if (eduHit != null) {
                         it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, eduHit)); it.setEvidenceVerified(1); it.setGapAdvice("");
@@ -248,7 +248,20 @@ public class RuleEngine {
                         it.setGapAdvice("建议在简历中补充教育背景（学校、专业、学历、时间）。");
                     }
                 } else if (mine >= need) {
-                    it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, eduHit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                    // 学历达标后还要看专业是否对口：岗位写了具体专业方向，而教育背景里完全没有对应关键词时降为部分匹配
+                    List<String> majors = requiredMajors(content);
+                    String edu = eduText(raw);
+                    boolean majorMismatch = !majors.isEmpty() && majorKnown(edu)
+                            && majors.stream().noneMatch(edu::contains);
+                    if (majorMismatch) {
+                        it.setMatchLevel("PARTIAL");
+                        it.setEvidenceQuote(sentenceOf(raw, eduHit));
+                        it.setEvidenceVerified(1);
+                        it.setGapAdvice("岗位要求" + String.join("、", majors) + "等相关专业，你的教育背景未直接体现该专业；"
+                                + "若课程或项目相关可在简历中强调，否则建议关注专业更对口的岗位。");
+                    } else {
+                        it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, eduHit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                    }
                 } else {
                     it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
                     it.setGapAdvice("岗位要求" + degreeName(need) + "及以上，你的最高学历为" + degreeName(mine)
@@ -315,6 +328,53 @@ public class RuleEngine {
             case 2 -> "大专";
             default -> "不限";
         };
+    }
+
+    /** 常见专业方向关键词：只用于识别「学历达标但专业明显不对口」的场景，识别不出时不做惩罚。 */
+    private static final String[] MAJOR_KEYWORDS = {
+            "计算机", "软件", "网络", "信息安全", "数据", "人工智能", "电子信息", "电子", "通信",
+            "自动化", "电气", "机械", "机电", "测控", "仪器", "材料", "化工", "化学", "能源", "动力",
+            "车辆", "土木", "建筑", "物理", "数学", "统计", "物联网", "微电子", "集成电路", "芯片",
+            "光电", "生物", "医学", "药学", "管理", "财务", "会计", "金融", "经济", "贸易", "英语",
+            "设计", "工业工程", "物流", "食品", "环境", "水利", "测绘", "遥感", "航空", "航天",
+            "船舶", "冶金", "采矿", "石油", "纺织", "包装", "印刷"
+    };
+
+    /** 从学历要求中提取提到的专业方向（忽略「专业不限」；没有提到专业时返回空列表）。 */
+    private List<String> requiredMajors(String content) {
+        List<String> out = new ArrayList<>();
+        if (content == null || !content.contains("专业")) return out;
+        if (content.contains("专业不限") || content.contains("不限专业")) return out;
+        for (String clause : content.split("[，,。；;\\n]")) {
+            if (!clause.contains("专业")) continue;
+            for (String kw : MAJOR_KEYWORDS) {
+                if (clause.contains(kw) && !out.contains(kw)) out.add(kw);
+            }
+        }
+        return out;
+    }
+
+    /** 简历里能体现教育背景的文本：学校/学历所在行以及单独成行的「专业：xxx」。 */
+    private String eduText(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String line : raw.split("\\r?\\n")) {
+            String t = line.strip();
+            if (t.isEmpty()) continue;
+            if (t.matches(".*(大学|学院|本科|硕士|博士|大专|专科|高职|学历|GPA|在读|研究生).*")
+                    || t.matches("^专业[：:].*")) {
+                sb.append(t).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    /** 教育背景里能否识别出专业方向；全英文或未写专业时返回 false，不做专业判断。 */
+    private boolean majorKnown(String edu) {
+        for (String kw : MAJOR_KEYWORDS) {
+            if (edu.contains(kw)) return true;
+        }
+        return false;
     }
 
     private String firstHit(String text, String... words) {

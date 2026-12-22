@@ -93,7 +93,8 @@ public class SkillNormalizer {
         Pattern p = patternFor(s);
         for (String seg : text.split("[。\\n\\r；;！!？?]+")) {
             String t = seg.trim();
-            if (t.length() >= 2 && p.matcher(t).find()) {
+            if (t.length() < 2 || isHeaderSegment(t)) continue;
+            if (p.matcher(t).find()) {
                 return t.length() > 280 ? t.substring(0, 280) : t;
             }
         }
@@ -104,6 +105,12 @@ public class SkillNormalizer {
             return text.substring(start, end).replaceAll("\\s+", " ").trim();
         }
         return "";
+    }
+
+    /** 姓名/求职意向这类抬头行虽然可能带技能词，但不算经历证据。 */
+    private boolean isHeaderSegment(String t) {
+        return t.contains("|") || t.contains("｜")
+                || (t.length() <= 24 && (t.contains("求职意向") || t.contains("应聘") || t.contains("简历")));
     }
 
     public List<Extracted> extractFromText(String text) {

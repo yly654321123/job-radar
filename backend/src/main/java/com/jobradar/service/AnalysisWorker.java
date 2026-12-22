@@ -172,7 +172,7 @@ public class AnalysisWorker {
             dim.put("mustMatched", mustMatched);
             dim.put("niceTotal", niceTotal);
             dim.put("unverifiedCount", unverified);
-            dim.put("ruleVersion", "scoring-v2");
+            dim.put("ruleVersion", "scoring-v3");
 
             matchMapper.deleteItems(analysisId);
             if (!finalItems.isEmpty()) matchMapper.insertItems(finalItems);

@@ -212,6 +212,51 @@ class RuleEngineTest {
                 && String.valueOf(m.get("content")).contains("本科")));
     }
 
+    @Test
+    @DisplayName("学历达标但专业不对口时降为 PARTIAL 并说明原因，专业不限或对口时保持 MATCH")
+    void educationMajorMismatchDowngradesToPartial() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        Resume r = new Resume();
+        r.setRawText("教育背景\n2024.09 - 2028.06  信阳学院  计算机科学与技术  本科");
+
+        JobRequirement sameMajor = req(20L, "MUST", "EDUCATION", "本科及以上学历，计算机或相关专业", 3.0);
+        JobRequirement otherMajor = req(21L, "MUST", "EDUCATION",
+                "本科及以上学历，电气工程及其自动化、机电一体化等相关专业", 3.0);
+        JobRequirement noMajorLimit = req(22L, "MUST", "EDUCATION", "本科及以上学历，专业不限", 3.0);
+        List<MatchItem> items = engine.matchItems(r, List.of(sameMajor, otherMajor, noMajorLimit));
+
+        assertEquals("MATCH", items.get(0).getMatchLevel());
+        assertEquals("PARTIAL", items.get(1).getMatchLevel());
+        assertEquals(1, items.get(1).getEvidenceVerified());
+        assertTrue(items.get(1).getGapAdvice().contains("电气"));
+        assertTrue(items.get(1).getGapAdvice().contains("专业"));
+        assertTrue(items.get(1).getEvidenceQuote().contains("计算机科学与技术"));
+        assertEquals("MATCH", items.get(2).getMatchLevel());
+    }
+
+    @Test
+    @DisplayName("技能证据：引用原文时跳过「姓名 | 求职意向」抬头行")
+    void skillEvidenceSkipsResumeHeaderLine() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        Resume r = new Resume();
+        r.setRawText("小明同学 | Java 后端开发实习生\n求职意向：Java 后端开发实习生 / 杭州\n"
+                + "项目经历\n订单中心：使用 Java 与 MySQL 重构订单服务。");
+        JobRequirement javaReq = req(23L, "MUST", "SKILL", "熟悉 Java 开发", 4.0);
+        javaReq.setSkillId(1L);
+
+        MatchItem it = engine.matchItems(r, List.of(javaReq)).get(0);
+        assertEquals("MATCH", it.getMatchLevel());
+        assertFalse(it.getEvidenceQuote().contains("小明同学"));
+        assertFalse(it.getEvidenceQuote().contains("求职意向"));
+        assertTrue(it.getEvidenceQuote().contains("订单中心"));
+    }
+
     private Skill skill(long id, String name, String aliases) {
         Skill s = new Skill();
         s.setId(id);
