@@ -81,6 +81,9 @@ public class RuleEngine {
     // ---------------- JD 解析（规则） ----------------
     public Map<String, Object> parseJob(String rawText) {
         String text = rawText == null ? "" : rawText;
+        // 不少招聘页把 JD 挤成一行，用「1、」「2.」「（3）」编号，先按编号换行再逐条抽要求
+        text = text.replaceAll("[（(]\\s*(\\d{1,2})\\s*[)）]", "\n$1、");
+        text = text.replaceAll("(?<![0-9\\n])(\\d{1,2})\\s*[、.．]\\s*(?!\\d)", "\n$1、");
         List<String> lines = new ArrayList<>();
         for (String line : text.split("\\r?\\n")) {
             String t = cleanBullet(line);
@@ -150,7 +153,7 @@ public class RuleEngine {
     }
 
     private String classify(String content) {
-        if (content.matches(".*(本科|硕士|博士|大专|统招|学历|专业|院校|GPA).*")) return "EDUCATION";
+        if (content.matches(".*(本科|硕士|博士|大专|统招|学历|院校|GPA|专业(相关|类|要求|等|不限|：|:|，|,|。|；|;|$)).*")) return "EDUCATION";
         if (content.matches(".*(年经验|年.*经验|工作经验|实习经验|工作经历|从业).*")) return "EXPERIENCE";
         if (content.matches(".*(证书|认证|CET|四六级|英语|软考|资格证).*")) return "CERTIFICATE";
         if (content.matches(".*(沟通|团队|协作|责任心|抗压|学习能力|积极主动|逻辑思维|表达).*")) return "SOFT";
@@ -225,18 +228,37 @@ public class RuleEngine {
         String shown = content.length() > 40 ? content.substring(0, 40) + "…" : content;
         switch (category) {
             case "EDUCATION" -> {
-                String hit = firstHit(raw, "硕士", "博士", "本科", "大专", "在读", "大学", "学院");
-                if (hit != null) {
-                    it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                // 学历门槛要和简历里的最高学历比：要求硕士、简历是本科，不能算匹配
+                int need = degreeLevel(content);
+                int mine = degreeLevel(raw);
+                String eduHit = firstHit(raw, "大学", "学院", "本科", "硕士", "博士", "大专", "在读");
+                if (need < 0 || content.contains("不限")) {
+                    if (eduHit != null) {
+                        it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, eduHit)); it.setEvidenceVerified(1); it.setGapAdvice("");
+                    } else {
+                        it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                        it.setGapAdvice("建议在简历中补充教育背景（学校、专业、学历、时间）。");
+                    }
+                } else if (mine < 0) {
+                    if (eduHit != null) {
+                        it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(sentenceOf(raw, eduHit)); it.setEvidenceVerified(1);
+                        it.setGapAdvice("岗位要求" + degreeName(need) + "及以上，简历有教育背景但未写明学历，建议补充学历与毕业时间。");
+                    } else {
+                        it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
+                        it.setGapAdvice("建议在简历中补充教育背景（学校、专业、学历、时间）。");
+                    }
+                } else if (mine >= need) {
+                    it.setMatchLevel("MATCH"); it.setEvidenceQuote(sentenceOf(raw, eduHit)); it.setEvidenceVerified(1); it.setGapAdvice("");
                 } else {
                     it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
-                    it.setGapAdvice("建议在简历中补充教育背景（学校、专业、学历、时间）。");
+                    it.setGapAdvice("岗位要求" + degreeName(need) + "及以上，你的最高学历为" + degreeName(mine)
+                            + "，建议关注学历要求匹配的岗位，或用项目与实习成果补足。");
                 }
             }
             case "EXPERIENCE" -> {
-                String hit = firstHit(raw, "实习", "工作", "项目", "经验");
-                if (hit != null) {
-                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1);
+                String line = evidenceLine(raw, "负责", "参与", "实习", "工作", "项目", "实践");
+                if (line != null) {
+                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(line); it.setEvidenceVerified(1);
                     it.setGapAdvice("有相关实践，但需写清时长、职责与可量化成果，建议用 STAR 法则重写。");
                 } else {
                     it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
@@ -262,9 +284,10 @@ public class RuleEngine {
                 }
             }
             default -> {
-                String hit = firstHit(raw, "开发", "设计", "实现", "负责", "优化");
-                if (hit != null) {
-                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(sentenceOf(raw, hit)); it.setEvidenceVerified(1);
+                // 只从正文经历里找证据，首行的「姓名 | 求职意向」不能当依据
+                String line = evidenceLine(raw, "负责", "参与", "实现", "设计", "优化", "编写", "完成", "开发", "使用");
+                if (line != null) {
+                    it.setMatchLevel("PARTIAL"); it.setEvidenceQuote(line); it.setEvidenceVerified(1);
                     it.setGapAdvice("建议对照要求「" + shown + "」补充更直接的项目证据。");
                 } else {
                     it.setMatchLevel("GAP"); it.setEvidenceQuote(""); it.setEvidenceVerified(0);
@@ -272,6 +295,26 @@ public class RuleEngine {
                 }
             }
         }
+    }
+
+    /** 学历层次：博士 5 > 硕士 4 > 本科 3 > 大专 2；识别不出返回 -1。 */
+    private int degreeLevel(String text) {
+        if (text == null) return -1;
+        if (text.contains("博士")) return 5;
+        if (text.contains("硕士") || text.contains("研究生")) return 4;
+        if (text.contains("本科")) return 3;
+        if (text.contains("大专") || text.contains("专科") || text.contains("高职")) return 2;
+        return -1;
+    }
+
+    private String degreeName(int level) {
+        return switch (level) {
+            case 5 -> "博士";
+            case 4 -> "硕士";
+            case 3 -> "本科";
+            case 2 -> "大专";
+            default -> "不限";
+        };
     }
 
     private String firstHit(String text, String... words) {
@@ -287,6 +330,23 @@ public class RuleEngine {
             if (t.contains(word)) return t.length() > 280 ? t.substring(0, 280) : t;
         }
         return "";
+    }
+
+    /** 在正文段落里找第一句包含任一动作词的经历描述；姓名/求职意向这类抬头行不当证据。 */
+    private String evidenceLine(String text, String... words) {
+        for (String seg : text.split("\\r?\\n")) {
+            String t = seg.strip();
+            if (t.isEmpty() || isHeaderLine(t) || t.length() < 12) continue;
+            for (String w : words) {
+                if (t.contains(w)) return limit(t, 280);
+            }
+        }
+        return null;
+    }
+
+    private boolean isHeaderLine(String t) {
+        return t.contains("|") || t.contains("｜")
+                || (t.length() <= 24 && (t.contains("求职意向") || t.contains("应聘") || t.contains("简历")));
     }
 
     // ---------------- 面试题生成（规则） ----------------

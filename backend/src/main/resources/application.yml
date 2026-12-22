@@ -35,7 +35,7 @@ ai:
   api-key: ${AI_API_KEY:}
   model: ${AI_MODEL:deepseek-chat}
   timeout-seconds: 45
-  prompt-version: v1
+  prompt-version: v2
 
 logging:
   level:

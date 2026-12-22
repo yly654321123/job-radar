@@ -135,6 +135,83 @@ class RuleEngineTest {
         assertTrue(hasEducation);
     }
 
+    @Test
+    @DisplayName("学历要求按层次比较：硕士门槛对本科简历判 GAP，大专门槛判 MATCH")
+    void educationRequirementComparesDegreeLevel() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        Resume r = new Resume();
+        r.setRawText("教育背景\n2024.09 - 2028.06  信阳学院  计算机科学与技术  本科");
+
+        JobRequirement master = req(10L, "MUST", "EDUCATION", "硕士及以上学历", 3.0);
+        JobRequirement bachelor = req(11L, "MUST", "EDUCATION", "本科及以上学历", 3.0);
+        JobRequirement college = req(12L, "MUST", "EDUCATION", "大专及以上学历，计算机相关专业", 3.0);
+        List<MatchItem> items = engine.matchItems(r, List.of(master, bachelor, college));
+
+        assertEquals("GAP", items.get(0).getMatchLevel());
+        assertEquals(0, items.get(0).getEvidenceVerified());
+        assertTrue(items.get(0).getGapAdvice().contains("硕士"));
+        assertEquals("MATCH", items.get(1).getMatchLevel());
+        assertTrue(items.get(1).getEvidenceQuote().contains("本科"));
+        assertEquals("MATCH", items.get(2).getMatchLevel());
+    }
+
+    @Test
+    @DisplayName("单行 JD：按「1、」「2.」编号拆成多条要求，不再整段当成一条")
+    void parseJobSplitsSingleLineNumbering() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        String jd = "岗位职责1、负责后端接口开发与联调2、参与数据库设计与优化"
+                + "任职要求1、本科及以上学历2、熟悉 Java 与 MySQL3、了解 Redis 者优先";
+        Map<String, Object> parsed = engine.parseJob(jd);
+
+        List<Map<String, Object>> reqs = (List<Map<String, Object>>) parsed.get("requirements");
+        assertTrue(reqs.size() >= 5, "应拆出多条要求，实际 " + reqs.size());
+        assertTrue(reqs.stream().anyMatch(m -> "MUST".equals(m.get("reqType")) && "Java".equals(m.get("skill"))));
+        assertTrue(reqs.stream().anyMatch(m -> "MUST".equals(m.get("reqType")) && "MySQL".equals(m.get("skill"))));
+        assertTrue(reqs.stream().anyMatch(m -> "NICE".equals(m.get("reqType")) && "Redis".equals(m.get("skill"))));
+        assertTrue(reqs.stream().anyMatch(m -> "EDUCATION".equals(m.get("category"))
+                && String.valueOf(m.get("content")).contains("本科")));
+    }
+
+    @Test
+    @DisplayName("非技能要求：不把「姓名 | 求职意向」抬头行当成经历证据")
+    void evidenceSkipsResumeHeaderLine() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        Resume r = new Resume();
+        r.setRawText("小明同学 | Java 后端开发实习生\n求职意向：Java 后端开发实习生 / 杭州\n"
+                + "项目经历：负责校园二手交易平台的订单模块开发。");
+        JobRequirement other = req(13L, "MUST", "OTHER", "负责电气设备的现场调试与技术支持", 3.0);
+
+        MatchItem it = engine.matchItems(r, List.of(other)).get(0);
+        assertEquals("PARTIAL", it.getMatchLevel());
+        assertFalse(it.getEvidenceQuote().contains("求职意向"));
+        assertTrue(it.getEvidenceQuote().contains("订单模块"));
+    }
+
+    @Test
+    @DisplayName("JD 解析：「专业基础扎实」这类兴趣描述不应被当成学历要求")
+    void classifyDoesNotTreatMajorBasicsAsEducation() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        String jd = "任职要求：\n1. 本科及以上学历\n2. 对电气设计研发有浓厚的兴趣，专业基础知识全面扎实";
+        List<Map<String, Object>> reqs = (List<Map<String, Object>>) engine.parseJob(jd).get("requirements");
+
+        long education = reqs.stream().filter(m -> "EDUCATION".equals(m.get("category"))).count();
+        assertEquals(1, education);
+        assertTrue(reqs.stream().anyMatch(m -> "EDUCATION".equals(m.get("category"))
+                && String.valueOf(m.get("content")).contains("本科")));
+    }
+
     private Skill skill(long id, String name, String aliases) {
         Skill s = new Skill();
         s.setId(id);
