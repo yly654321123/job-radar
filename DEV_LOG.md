@@ -162,6 +162,39 @@
 
 ---
 
+## 12-23（第 4 天 · 晚间接口回归与上传异常修复）
+
+**今日实际工作**
+- 编写 `tools/api_smoke_test.py`：按系统「业务 code + HTTP 状态」双层约定，覆盖注册登录、资料边界、简历版本与 PDF 上传、岗位检索/解析/分析、投递状态机、面试日程、看板统计、鉴权与跨用户数据隔离，共 68 个端到端接口用例
+- 修复简历上传缺少 `file` 部分时落入 500 的问题（`GlobalExceptionHandler` 新增 `MissingServletRequestPartException`、`MultipartException` 映射）
+- 为 `AuthController.profile` 补 `@Valid`，使已定义的 `@Size` 校验真正生效，避免超长昵称被静默截断而前端无提示
+- 补充 `GlobalExceptionHandlerTest` 上传异常用例，后端单元测试增至 34 个
+
+**遇到的问题 & 解决**
+- 问题：POST `/api/resumes/upload`  multipart 中不带 `file` 字段时抛出 `MissingServletRequestPartException`，进入兜底异常处理返回 500，日志记录 `Unhandled exception`
+- 解决：在 `GlobalExceptionHandler` 中单独映射为 400「缺少上传文件：file」，并一并处理畸形 multipart 请求；复测 0 个 500、0 条 `Unhandled exception`
+- 问题：DTO 中已为 `Requests.Profile` 声明 `@Size(max=50)`，但控制器漏写 `@Valid`，导致昵称传 60 字符时返回成功并静默截断
+- 解决：补 `@Valid`，与其余接口的字段校验口径保持一致
+- 问题：测试脚本最初用 HTTP 状态码判断业务错误，与本项目 `Result.code` 约定不符
+- 解决：脚本改为同时校验 HTTP 状态与业务 code，并补充跨用户隔离、合法 PDF 上传等 13 个场景
+
+**验证结果**
+- `mvn -o test`：34 个用例全部通过
+- `python tools/api_smoke_test.py`：68 个接口用例全部通过，0 个 500、0 条未处理异常
+- `npm run build`：通过，无 chunk 过大警告；前端 5173 与 `/api` 代理健康检查正常
+- 后端日志 `Unhandled exception` 计数：0
+
+**今日 commit**
+- fix(error): 简历上传缺少文件或表单格式异常统一返回 400
+- fix(validation): 个人资料接口启用 @Valid 使字段长度校验生效
+- test: 补充上传异常单元测试及 68 项端到端接口回归脚本
+
+**明日计划**
+- 答辩准备：整理匹配算法（70/30 计分、证据回验、规则降级）与投递状态机的讲解提纲
+- 检查 README 与代码说明文档中的版本号、启动命令和截图是否与当前代码一致
+
+---
+
 ## 模板（每天复制这一段填写）
 
 ```
