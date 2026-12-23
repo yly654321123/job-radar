@@ -225,6 +225,36 @@
 
 ---
 
+## 12-23（第 4 天 · 并发与接口契约回归）
+
+**今日实际工作**
+- 新增 `tools/api_integrity_test.py`：静态比对前端 `api/index.js` 39 个端点与后端控制器映射，并测试分析缓存失效、并发分析去重、并发状态流转、简历版本单调性与下一步提醒清除，共 13 项断言
+- 修复 `MatchService.start` 并发重复建分析任务的问题（方法加 `synchronized`）
+- 修复 `ApplicationService.changeStage` 并发重复推进写入重复事件的问题（新增 `updateStageIfCurrent` 乐观条件更新）
+- 补充 `ApplicationServiceTest` 并发冲突用例，后端单元测试增至 36 个
+
+**遇到的问题 & 解决**
+- 问题：5 个并发 `POST /api/jobs/{id}/analyze` 请求同时通过 `findProcessing` 检查，创建了 4 个重复分析任务；3 个并发推进同一投递阶段全部成功并写入 3 条重复事件
+- 解决：分析启动入口加 `synchronized` 串行化；阶段流转改为 `WHERE id=? AND stage=#{expectedStage}` 条件更新，影响行数不为 1 时拒绝并提示刷新，避免重复事件
+- 问题：契约审计脚本未匹配无参数的 `@GetMapping` 等注解，产生 5 个假阳性
+- 解决：正则改为支持可选括号参数，并修正前端端点数量阈值
+
+**验证结果**
+- `mvn -o test`：36 个用例全部通过
+- `python tools/api_integrity_test.py`：13/13 通过（并发分析去重为 1 个任务、并发流转只写 1 条事件）
+- `python tools/api_smoke_test.py`：68/68；`python tools/api_business_test.py`：179/179；后端日志 `Unhandled exception` 为 0
+
+**今日 commit**
+- fix(concurrency): 分析任务与投递阶段流转增加并发去重保护
+- test: 补充并发冲突单元测试与接口契约/一致性回归脚本
+- docs: 补充 12-23 并发回归记录
+
+**明日计划**
+- 答辩准备：整理匹配算法（70/30 计分、证据回验、规则降级）与投递状态机的讲解提纲
+- 检查 README 与代码说明文档中的版本号、启动命令和截图是否与当前代码一致
+
+---
+
 ## 模板（每天复制这一段填写）
 
 ```
