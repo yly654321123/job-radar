@@ -53,7 +53,7 @@
         <span class="job-main">
           <span class="job-company">{{ job.company || '未填写公司' }}</span>
           <span class="job-title">{{ job.jobTitle || '未命名岗位' }}</span>
-          <span class="job-meta">{{ job.city || '城市未填' }} · {{ salaryText(job.salaryMin, job.salaryMax) }} · {{ job.parseStatus === 'PARSED' ? '要求已解析' : '待解析' }}</span>
+          <span class="job-meta">{{ job.city || '城市未填' }} · {{ salaryText(job.salaryMin, job.salaryMax) }} · {{ job.parseStatus === 'PARSED' ? '要求已解析' : '待解析' }}<template v-if="job.sourceUrl"> · {{ job.sourceUrl.includes('job.ncss.cn') ? '来源：24365 平台' : '含来源链接' }}</template></span>
         </span>
         <span class="job-score">
           <template v-if="job.latestScore != null">
