@@ -7,6 +7,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,6 +28,15 @@ class GlobalExceptionHandlerTest {
         assertEquals(400, handler.handleMissingParam(new MissingServletRequestParameterException("file", "MultipartFile")).getCode());
         assertEquals(400, handler.handleIntegrity(new DataIntegrityViolationException("too long")).getCode());
         assertEquals(400, handler.handleIllegalArgument(new IllegalArgumentException("参数不合法")).getCode());
+    }
+
+    @Test
+    void mapsMultipartErrorsTo400() {
+        MissingServletRequestPartException missing = new MissingServletRequestPartException("file");
+        Result<Void> r = handler.handleMissingPart(missing);
+        assertEquals(400, r.getCode());
+        assertTrue(r.getMessage().contains("file"));
+        assertEquals(400, handler.handleMultipart(new MultipartException("bad boundary")).getCode());
     }
 
     @Test
