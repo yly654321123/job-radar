@@ -3,6 +3,7 @@ package com.jobradar.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobradar.common.BizException;
 import com.jobradar.common.HashUtil;
+import com.jobradar.common.SqlLike;
 import com.jobradar.dto.Requests;
 import com.jobradar.mapper.ApplicationMapper;
 import com.jobradar.mapper.JobMapper;
@@ -49,7 +50,7 @@ public class JobService {
     private static final Set<String> CATEGORIES = Set.of("SKILL", "EXPERIENCE", "EDUCATION", "CERTIFICATE", "SOFT", "OTHER");
 
     public List<Job> list(Long userId, String q, String stage) {
-        return jobMapper.listByUser(userId, q == null ? null : q.trim(), stage == null ? null : stage.trim());
+        return jobMapper.listByUser(userId, SqlLike.escape(q), stage == null ? null : stage.trim());
     }
 
     @Transactional

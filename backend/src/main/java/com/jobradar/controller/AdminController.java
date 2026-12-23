@@ -28,7 +28,7 @@ public class AdminController {
     @GetMapping("/skills")
     public Result<List<Skill>> skills(@RequestParam(required = false) String q) {
         requireAdmin();
-        return Result.ok(skillMapper.search(q));
+        return Result.ok(skillMapper.search(com.jobradar.common.SqlLike.escape(q)));
     }
 
     @PostMapping("/skills")

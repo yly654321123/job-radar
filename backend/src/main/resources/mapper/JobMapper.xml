@@ -32,7 +32,9 @@
         left join application a on a.job_id = j.id
         where j.user_id = #{userId}
         <if test="q != null and q != ''">
-            and (j.company like concat('%', #{q}, '%') or j.job_title like concat('%', #{q}, '%') or j.city like concat('%', #{q}, '%'))
+            and (j.company like concat('%', #{q}, '%') escape '!'
+                 or j.job_title like concat('%', #{q}, '%') escape '!'
+                 or j.city like concat('%', #{q}, '%') escape '!')
         </if>
         <if test="stage != null and stage != ''">
             and a.stage = #{stage}

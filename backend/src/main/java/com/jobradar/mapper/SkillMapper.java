@@ -10,7 +10,7 @@ public interface SkillMapper {
     @Select("select * from skill order by category, id")
     List<Skill> listAll();
 
-    @Select("<script>select * from skill <where><if test='q != null and q != \"\"'>name like concat('%', #{q}, '%') or aliases like concat('%', #{q}, '%')</if></where> order by category, id</script>")
+    @Select("<script>select * from skill <where><if test='q != null and q != \"\"'>name like concat('%', #{q}, '%') escape '!' or aliases like concat('%', #{q}, '%') escape '!'</if></where> order by category, id</script>")
     List<Skill> search(@Param("q") String q);
 
     @Select("select * from skill where id=#{id}")
