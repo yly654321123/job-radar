@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * 首次启动时写入演示账号与示例数据（demo / demo123，admin / admin123）。
+ * 首次启动时写入演示账号与示例数据（demo / demo123）。
  * 仅当 demo 用户不存在时执行，且分析统一使用规则引擎，绝不消耗 AI 额度。
  */
 @Slf4j
@@ -53,29 +53,18 @@ public class DemoDataInitializer implements CommandLineRunner {
                 return;
             }
             seed();
-            log.info("演示数据初始化完成：demo / demo123，admin / admin123");
+            log.info("演示数据初始化完成：demo / demo123");
         } catch (Exception e) {
             log.error("Demo data init failed (app continues to run): {}", e.getMessage(), e);
         }
     }
 
     private void seed() throws Exception {
-        User admin = new User();
-        admin.setUsername("admin");
-        admin.setPasswordHash(passwordEncoder.encode("admin123"));
-        admin.setNickname("系统管理员");
-        admin.setEmail("");
-        admin.setRole("ADMIN");
-        admin.setTargetRole("");
-        admin.setTargetCity("");
-        userMapper.insert(admin);
-
         User demo = new User();
         demo.setUsername("demo");
         demo.setPasswordHash(passwordEncoder.encode("demo123"));
         demo.setNickname("小明同学");
         demo.setEmail("demo@jobradar.local");
-        demo.setRole("USER");
         demo.setTargetRole("Java 后端开发实习生");
         demo.setTargetCity("杭州");
         demo.setExpectedSalaryMin(5000);

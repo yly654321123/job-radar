@@ -39,7 +39,6 @@ class AuthServiceTest {
         stored.setUsername("yang");
         stored.setNickname("小杨");
         stored.setEmail("old@example.com");
-        stored.setRole("USER");
         stored.setTargetRole("后端开发");
         stored.setTargetCity("杭州");
         stored.setExpectedSalaryMin(12000);

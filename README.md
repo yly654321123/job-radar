@@ -10,7 +10,7 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 登录注册 | JWT 鉴权、BCrypt 密码哈希；演示账号 `demo / demo123`，管理员 `admin / admin123` |
+| 登录注册 | JWT 鉴权、BCrypt 密码哈希；演示账号 `demo / demo123` |
 | 岗位库 | 录入 / 编辑 / 删除岗位，粘贴 JD 后自动解析成硬性要求与加分项，可手动校对权重与分类 |
 | 证据化匹配 | 调用 AI（可选）或本地规则引擎给出判定与证据句，**后端确定性计分**并回验证据；结果缓存、历史留存、异步轮询 |
 | 简历库 | 粘贴文本或上传 PDF（PDFBox 提取），解析技能与摘要，可编辑并另存为新版本，设置默认简历 |
@@ -19,7 +19,6 @@
 | 面试准备 | 按缺口、技能、项目、行为四类生成针对性面试题，可标记掌握程度、填写答题提纲 |
 | 数据复盘 | 推进漏斗、近 14 天动态、技能缺口 Top、匹配分分布、当前阶段分布（ECharts） |
 | 设置 | 个人资料与求职目标、期望薪资、账号信息、分析引擎说明 |
-| 管理端 | 技能词典增删改查（管理员）、AI 调用日志查看（场景 / 模型 / 耗时 / Token / 错误） |
 
 ## 二、技术栈
 
@@ -38,7 +37,7 @@ job-radar/
 │       │   ├── JobRadarApplication.java
 │       │   ├── common/          # Result、BizException、JWT、拦截器、全局异常、SHA-256
 │       │   ├── config/          # WebConfig、AsyncConfig、DemoDataInitializer
-│       │   ├── controller/      # Auth / Resume / Job / Analysis / Application / Dashboard / Admin ...
+│       │   ├── controller/      # Auth / Resume / Job / Analysis / Application / Dashboard ...
 │       │   ├── dto/Requests.java
 │       │   ├── mapper/          # MyBatis Mapper 接口
 │       │   ├── model/           # 实体与聚合展示字段
@@ -57,7 +56,7 @@ job-radar/
 │       ├── stores/auth.js
 │       ├── styles.css           # 设计系统与 Element Plus 变量覆盖
 │       ├── utils/format.js
-│       └── views/               # 登录、工作台、岗位库、岗位详情、简历库、看板、面试、复盘、设置、管理端
+│       └── views/               # 登录、工作台、岗位库、岗位详情、简历库、看板、面试、复盘、设置
 ├── database/
 │   ├── schema.sql               # 建库 + 13 张表
 │   └── data.sql                 # 38 条标准技能词典
@@ -115,7 +114,6 @@ npm run dev
 | 角色 | 用户名 | 密码 | 说明 |
 | --- | --- | --- | --- |
 | 普通用户 | `demo` | `demo123` | 内置完整演示数据，登录页可一键填入 |
-| 管理员 | `admin` | `admin123` | 额外可进入「管理端」维护技能词典、查看 AI 日志 |
 
 ## 五、配置说明
 
@@ -149,12 +147,12 @@ $env:AI_ENABLED="true"; $env:AI_API_KEY="sk-xxxx"; mvn spring-boot:run
 2. **双引擎与降级**：`AiService`（OpenAI 兼容 `/chat/completions`）与 `RuleEngine`（技能词典 + 关键词规则）产出同构的判定结构；`AnalysisWorker` 统一落库、计分和回验。
 3. **缓存与复用**：匹配结果按 `(jobId, resumeId, jdHash, resumeHash, promptVersion)` 缓存，条件未变直接复用；分析在线程池 `aiExecutor` 中异步执行，前端轮询状态。
 4. **投递状态机**：`TO_APPLY → APPLIED → WRITTEN_TEST → INTERVIEW → OFFER`，可向前推进或跨阶段推进；进行中可转入 `REJECTED / WITHDRAWN`；已结束可重新回到 `TO_APPLY`。每次变更追加写入 `application_event`，不提供修改与删除接口。添加面试时若阶段早于「面试」会自动推进。
-5. **数据隔离**：所有业务查询都带当前登录用户 `userId`，越权访问返回 404；管理端接口单独校验 `ADMIN` 角色。
+5. **数据隔离**：所有业务查询都带当前登录用户 `userId`，越权访问返回 404。
 
 ## 七、文档与截图
 
 - 完整说明文档（六部分）：[`docs/代码说明文档.docx`](docs/代码说明文档.docx) / [`docs/代码说明文档.md`](docs/代码说明文档.md)
-- 运行截图目录：`docs/screenshots/`（登录、工作台、岗位库、匹配报告、简历库、投递看板、面试日程、数据复盘、设置、管理端）
+- 运行截图目录：`docs/screenshots/`（登录、工作台、岗位库、匹配报告、简历库、投递看板、面试日程、数据复盘、设置）
 
 ## 八、常见问题
 

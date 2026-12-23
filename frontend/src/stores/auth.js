@@ -8,7 +8,6 @@ export const useAuthStore = defineStore('auth', {
   }),
   getters: {
     isLoggedIn: (s) => !!s.token,
-    isAdmin: (s) => s.user?.role === 'ADMIN',
     displayName: (s) => s.user?.nickname || s.user?.username || '同学'
   },
   actions: {

@@ -30,7 +30,6 @@ public class AuthService {
         String nick = req.nickname() == null || req.nickname().isBlank() ? username : req.nickname().trim();
         u.setNickname(nick.length() > 50 ? nick.substring(0, 50) : nick);
         u.setEmail("");
-        u.setRole("USER");
         u.setTargetRole("");
         u.setTargetCity("");
         userMapper.insert(u);
@@ -91,7 +90,7 @@ public class AuthService {
 
     private Map<String, Object> buildAuth(User u) {
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("token", jwtUtil.generate(u.getId(), u.getUsername(), u.getRole()));
+        out.put("token", jwtUtil.generate(u.getId(), u.getUsername()));
         out.put("user", safeUser(u));
         return out;
     }
@@ -102,7 +101,6 @@ public class AuthService {
         m.put("username", u.getUsername());
         m.put("nickname", u.getNickname());
         m.put("email", u.getEmail());
-        m.put("role", u.getRole());
         m.put("targetRole", u.getTargetRole());
         m.put("targetCity", u.getTargetCity());
         m.put("expectedSalaryMin", u.getExpectedSalaryMin());

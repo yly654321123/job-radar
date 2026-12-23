@@ -21,12 +21,11 @@ public class JwtUtil {
         this.expireMillis = expireHours * 3600_000L;
     }
 
-    public String generate(Long userId, String username, String role) {
+    public String generate(Long userId, String username) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("username", username)
-                .claim("role", role)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expireMillis))
                 .signWith(key)
@@ -38,7 +37,6 @@ public class JwtUtil {
                 .parseSignedClaims(token).getPayload();
         return new UserContext.CurrentUser(
                 Long.valueOf(claims.getSubject()),
-                claims.get("role", String.class),
                 claims.get("username", String.class));
     }
 }

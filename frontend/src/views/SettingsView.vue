@@ -68,10 +68,6 @@
               <dd class="mono">{{ user?.username || '—' }}</dd>
             </div>
             <div class="info-row">
-              <dt>账号角色</dt>
-              <dd><span class="tag" :class="user?.role === 'ADMIN' ? 'tone-violet' : 'tone-sand'">{{ user?.role === 'ADMIN' ? '管理员' : '普通用户' }}</span></dd>
-            </div>
-            <div class="info-row">
               <dt>注册时间</dt>
               <dd class="mono">{{ fmtDateTime(user?.createdAt) }}</dd>
             </div>
@@ -80,7 +76,7 @@
               <dd><router-link to="/resumes" class="panel-link">前往简历库管理<ChevronRight :size="13" /></router-link></dd>
             </div>
           </dl>
-          <p class="panel-note">演示账号：<span class="mono">demo / demo123</span>；管理员账号：<span class="mono">admin / admin123</span>，可查看管理端的技能词典与 AI 调用日志。</p>
+          <p class="panel-note">演示账号：<span class="mono">demo / demo123</span>，登录页可一键填入。</p>
         </section>
 
         <section class="panel panel-pad mt-16">
@@ -102,14 +98,6 @@
             </li>
           </ul>
         </section>
-
-        <section v-if="auth.isAdmin" class="panel panel-pad mt-16">
-          <div class="panel-head">
-            <h2 class="panel-title">管理入口</h2>
-          </div>
-          <p class="panel-note" style="margin-top: 0">你是管理员，可以维护技能词典并查看 AI 调用日志。</p>
-          <router-link to="/admin" class="btn btn-soft btn-sm mt-8"><Shield :size="14" />进入管理端</router-link>
-        </section>
       </div>
     </div>
   </div>
@@ -118,7 +106,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Save, ChevronRight, Shield } from 'lucide-vue-next'
+import { Save, ChevronRight } from 'lucide-vue-next'
 import { authApi } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { fmtDateTime } from '../utils/format'

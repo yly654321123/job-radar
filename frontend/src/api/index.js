@@ -60,10 +60,3 @@ export const dashboardApi = {
   insights: () => http.get('/dashboard/insights')
 }
 
-export const adminApi = {
-  skills: (q) => http.get('/admin/skills', { params: { q } }),
-  addSkill: (data) => http.post('/admin/skills', data),
-  updateSkill: (id, data) => http.put(`/admin/skills/${id}`, data),
-  deleteSkill: (id) => http.delete(`/admin/skills/${id}`),
-  aiLogs: (limit = 100) => http.get('/admin/ai-logs', { params: { limit } })
-}

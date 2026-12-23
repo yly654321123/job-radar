@@ -20,8 +20,7 @@ const routes = [
       { path: 'applications', name: 'applications', component: () => import('../views/BoardView.vue'), meta: { title: '投递看板' } },
       { path: 'interviews', name: 'interviews', component: () => import('../views/InterviewsView.vue'), meta: { title: '面试日程' } },
       { path: 'insights', name: 'insights', component: () => import('../views/InsightsView.vue'), meta: { title: '数据复盘' } },
-      { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '设置' } },
-      { path: 'admin', name: 'admin', component: () => import('../views/AdminView.vue'), meta: { title: '管理端', admin: true } }
+      { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { title: '设置' } }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/workbench' }
@@ -42,7 +41,6 @@ router.beforeEach((to) => {
     return true
   }
   if (!auth.isLoggedIn) return '/login'
-  if (to.meta.admin && !auth.isAdmin) return '/workbench'
   return true
 })
 

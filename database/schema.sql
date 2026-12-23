@@ -29,7 +29,6 @@ CREATE TABLE sys_user (
   password_hash VARCHAR(100) NOT NULL,
   nickname VARCHAR(50) DEFAULT '',
   email VARCHAR(100) DEFAULT '',
-  role VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT 'USER/ADMIN',
   target_role VARCHAR(100) DEFAULT '' COMMENT '目标岗位',
   target_city VARCHAR(60) DEFAULT '' COMMENT '目标城市',
   expected_salary_min INT NULL,

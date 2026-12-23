@@ -11,7 +11,6 @@ public class User {
     private String passwordHash;
     private String nickname;
     private String email;
-    private String role;
     private String targetRole;
     private String targetCity;
     private Integer expectedSalaryMin;

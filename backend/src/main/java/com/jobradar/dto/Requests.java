@@ -70,8 +70,4 @@ public class Requests {
                                  @Size(max = 20) String result) {}
 
     public record QuestionUpdate(@NotBlank(message = "请选择掌握程度") @Size(max = 20) String masteryStatus) {}
-
-    public record SkillInput(@NotBlank(message = "技能名称不能为空") @Size(max = 80) String name,
-                             @Size(max = 500) String aliases,
-                             @Size(max = 50) String category) {}
 }

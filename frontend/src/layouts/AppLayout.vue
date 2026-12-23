@@ -21,13 +21,6 @@
           <component :is="item.icon" :size="17" :stroke-width="1.8" />
           <span>{{ item.label }}</span>
         </router-link>
-        <template v-if="auth.isAdmin">
-          <div class="nav-group">系统</div>
-          <router-link to="/admin" class="nav-item" @click="mobileOpen = false">
-            <Shield :size="17" :stroke-width="1.8" />
-            <span>管理端</span>
-          </router-link>
-        </template>
       </nav>
 
       <div class="sidebar-foot">
@@ -72,7 +65,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  Home, Layers, Calendar, Briefcase, FileText, TrendingUp, Settings, Shield, LogOut, Menu, Radar
+  Home, Layers, Calendar, Briefcase, FileText, TrendingUp, Settings, LogOut, Menu, Radar
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { dashboardApi } from '../api'
