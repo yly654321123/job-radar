@@ -255,6 +255,38 @@
 
 ---
 
+## 12-23（第 4 天 · 边界与异常路径全面排查）
+
+**今日实际工作**
+- 新增 `tools/api_edge_test.py`：覆盖新账号空态、注册登录与 JWT 篡改、简历边界/默认简历删除、JD 检索通配符、岗位级联删除、投递与面试边界、HTTP 内容类型错误、特殊字符与 Emoji，共 99 项检查
+- 修复不支持的 Content-Type 返回 500 的问题（`GlobalExceptionHandler` 新增 `HttpMediaTypeNotSupportedException` → 415）
+- 修复岗位/技能模糊检索中 `%`、`_` 被当作通配符导致「搜 % 命中全部」的问题（新增 `SqlLike.escape` + SQL `escape '!'`）
+- 新增 `SqlLikeTest`、`GlobalExceptionHandlerTest` 媒体类型用例，后端单元测试增至 39 个
+
+**遇到的问题 & 解决**
+- 问题：向 JSON 接口发 `text/plain` 或无 Content-Type 请求时抛 `HttpMediaTypeNotSupportedException`，落入兜底返回 500 并记录 `Unhandled exception`
+- 解决：`GlobalExceptionHandler` 单独映射为 415「请求内容类型不支持，请使用 application/json 提交」；缺 body 等情况仍由 `HttpMessageNotReadableException` 返回 400
+- 问题：`GET /api/jobs?q=%` 与 `q=_` 返回全部岗位，搜索条件被 SQL LIKE 当成通配符
+- 解决：新增 `SqlLike.escape` 转义 `!`、`%`、`_`，岗位与技能检索 SQL 增加 `escape '!'`，复测搜索 `%`/`_`/`\` 均返回 0 条，普通关键词结论不变
+
+**验证结果**
+- `mvn -o test`：39 个用例全部通过
+- `python tools/api_edge_test.py`：99/99 通过
+- `python tools/api_smoke_test.py`：68/68；`python tools/api_business_test.py`：179/179；`python tools/api_integrity_test.py`：13/13
+- 后端日志 `Unhandled exception` 为 0；前端无 `v-html`，特殊字符原样存储由模板转义，无 XSS 注入点
+
+**今日 commit**
+- fix(error): 不支持的请求内容类型统一返回 415
+- fix(search): 转义 LIKE 通配符，避免百分号/下划线检索命中全部
+- test: 补充 SqlLike 转义与 99 项边界异常路径检查脚本
+- docs: 补充 12-23 边界排查记录
+
+**明日计划**
+- 答辩准备：整理匹配算法（70/30 计分、证据回验、规则降级）与投递状态机的讲解提纲
+- 检查 README 与代码说明文档中的版本号、启动命令和截图是否与当前代码一致
+
+---
+
 ## 模板（每天复制这一段填写）
 
 ```
