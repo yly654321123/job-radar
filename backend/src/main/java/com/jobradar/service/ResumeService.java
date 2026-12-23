@@ -110,11 +110,11 @@ public class ResumeService {
         List<Resume> existing = resumeMapper.listByUser(userId);
         Resume r = new Resume();
         r.setUserId(userId);
-        r.setTitle(title);
+        r.setTitle(limit(title == null ? "" : title, 120));
         r.setVersionNo(1);
         r.setIsDefault(isDefault != null ? isDefault : (existing.isEmpty() ? 1 : 0));
-        r.setOriginalFileName(orgName == null ? "" : orgName);
-        r.setFilePath(filePath == null ? "" : filePath);
+        r.setOriginalFileName(limit(orgName == null ? "" : orgName, 255));
+        r.setFilePath(limit(filePath == null ? "" : filePath, 500));
         r.setRawText(rawText);
         r.setParsedJson("{}");
         r.setContentHash(HashUtil.sha256(rawText));
@@ -227,7 +227,7 @@ public class ResumeService {
 
         Resume r = new Resume();
         r.setUserId(userId);
-        r.setTitle(req.title() == null || req.title().isBlank() ? src.getTitle() : req.title().trim());
+        r.setTitle(limit(req.title() == null || req.title().isBlank() ? src.getTitle() : req.title().trim(), 120));
         int maxVersion = 0;
         for (Resume item : resumeMapper.listByUser(userId)) {
             if (item.getVersionNo() != null && item.getVersionNo() > maxVersion) maxVersion = item.getVersionNo();
