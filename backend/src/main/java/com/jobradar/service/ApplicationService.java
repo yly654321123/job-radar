@@ -72,7 +72,8 @@ public class ApplicationService {
         if (appliedAt == null && ti >= 1) appliedAt = LocalDateTime.now();
         String closedReason = TERMINAL.contains(to) ? trim(req.closedReason()) : "";
         if (closedReason.length() > 280) closedReason = closedReason.substring(0, 280);
-        applicationMapper.updateStage(appId, to, appliedAt, closedReason);
+        int updated = applicationMapper.updateStageIfCurrent(appId, from, to, appliedAt, closedReason);
+        if (updated != 1) throw new BizException("投递状态已被其他操作更新，请刷新后重试");
 
         String note = trim(req.note());
         if (note.isBlank()) {

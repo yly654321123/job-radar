@@ -19,6 +19,11 @@ public interface ApplicationMapper {
     int updateStage(@Param("id") Long id, @Param("stage") String stage,
                     @Param("appliedAt") LocalDateTime appliedAt, @Param("closedReason") String closedReason);
 
+    /** 乐观并发：仅当当前阶段仍等于 expectedStage 时才更新，避免并发流转写入重复事件。 */
+    int updateStageIfCurrent(@Param("id") Long id, @Param("expectedStage") String expectedStage,
+                             @Param("stage") String stage, @Param("appliedAt") LocalDateTime appliedAt,
+                             @Param("closedReason") String closedReason);
+
     int updateEditable(Application application);
 
     int insertEvent(ApplicationEvent event);

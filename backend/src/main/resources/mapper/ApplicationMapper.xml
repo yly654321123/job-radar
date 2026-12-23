@@ -45,6 +45,12 @@
         where id = #{id}
     </update>
 
+    <update id="updateStageIfCurrent">
+        update application
+        set stage = #{stage}, applied_at = #{appliedAt}, closed_reason = #{closedReason}
+        where id = #{id} and stage = #{expectedStage}
+    </update>
+
     <update id="updateEditable" parameterType="com.jobradar.model.Application">
         update application
         set resume_id = #{resumeId}, next_action_at = #{nextActionAt}, next_action_note = #{nextActionNote},

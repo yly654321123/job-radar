@@ -31,7 +31,8 @@ public class MatchService {
     @Value("${ai.prompt-version:v1}")
     private String promptVersion;
 
-    public Map<String, Object> start(Long userId, Long jobId, Long resumeId) {
+    /** 加 synchronized 防止同一岗位+简历的并发请求同时通过 findProcessing 检查后重复创建分析任务。 */
+    public synchronized Map<String, Object> start(Long userId, Long jobId, Long resumeId) {
         Job job = jobService.mustOwn(userId, jobId);
         Resume resume = (resumeId == null) ? resumeService.getDefaultOrThrow(userId) : resumeService.mustOwn(userId, resumeId);
         List<JobRequirement> reqs = requirementMapper.listByJob(jobId);
