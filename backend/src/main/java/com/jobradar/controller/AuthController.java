@@ -32,7 +32,7 @@ public class AuthController {
     }
 
     @PatchMapping("/profile")
-    public Result<Map<String, Object>> profile(@RequestBody Requests.Profile req) {
+    public Result<Map<String, Object>> profile(@Valid @RequestBody Requests.Profile req) {
         return Result.ok(authService.updateProfile(UserContext.userId(), req));
     }
 }
