@@ -98,9 +98,16 @@ public class RuleEngine {
         List<Map<String, Object>> reqs = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         int count = 0;
+        boolean skipMetaValue = false;
         for (String content : lines) {
             if (count >= 16) break;
-            if (content.matches("^(公司简介|关于我们|岗位职责|职位描述|任职要求|岗位要求|福利待遇|薪资福利|工作地点)[：:]?$")) continue;
+            if (isNoiseLine(content)) { skipMetaValue = false; continue; }
+            if (isSectionHeader(content)) {
+                skipMetaValue = isMetaHeader(content);
+                continue;
+            }
+            // 工作地点/投递方式等小标题后的取值行（如「广东惠州」）不是岗位能力要求
+            if (skipMetaValue) { skipMetaValue = false; continue; }
             boolean nice = content.matches(".*(加分|优先|更佳|最好|bonus|plus).*");
             String trimmed = content.length() > 200 ? content.substring(0, 200) : content;
             List<Skill> skills = skillNormalizer.mentioned(trimmed);
@@ -144,6 +151,26 @@ public class RuleEngine {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("requirements", reqs);
         return out;
+    }
+
+    /** 带【】标题的栏目行，以及纯栏目行，都不应作为岗位要求。 */
+    private boolean isSectionHeader(String t) {
+        String bare = t.replaceAll("^[【\\[（(]", "").replaceAll("[】\\]）)]$", "").replaceAll("\\d+$", "").strip();
+        if (bare.length() > 16) return false;
+        return bare.matches(".*(岗位职责|职位描述|岗位要求|任职要求|专业要求|工作地点|公司简介|关于我们"
+                + "|福利待遇|薪资福利|投递路径|应聘方式|联系方式|简历投递|招聘人数|其他说明|注意事项).*")
+                || bare.matches("^(岗位职责|职位描述|岗位要求|任职要求|福利待遇|薪资福利|工作地点|公司简介|关于我们)$");
+    }
+
+    /** 这些栏目后紧跟的是地点/邮箱/链接等取值，不是能力要求，只跳过紧邻的一行。 */
+    private boolean isMetaHeader(String t) {
+        return t.contains("工作地点") || t.contains("投递路径") || t.contains("联系方式")
+                || t.contains("公司简介") || t.contains("关于我们") || t.contains("福利待遇")
+                || t.contains("薪资福利") || t.contains("招聘人数") || t.contains("其他说明") || t.contains("注意事项");
+    }
+
+    private boolean isNoiseLine(String t) {
+        return t.matches(".*(邮箱\\s*[:：]|网申链接|投递路径|请注明|https?://|[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}).*");
     }
 
     private String skillSentence(String line, Skill s) {

@@ -257,6 +257,32 @@ class RuleEngineTest {
         assertTrue(it.getEvidenceQuote().contains("订单中心"));
     }
 
+    @Test
+    @DisplayName("JD 解析：跳过【】栏目名、工作地点与投递邮箱等非能力要求行")
+    void parseJobIgnoresSectionHeadersAndContactInfo() {
+        SkillMapper skillMapper = mock(SkillMapper.class);
+        when(skillMapper.listAll()).thenReturn(List.of(java, mysql, redis));
+        RuleEngine engine = new RuleEngine(new SkillNormalizer(skillMapper));
+
+        String jd = "【岗位职责】\n"
+                + "1、负责企业信息化、数字化业务、制造MES等相关系统的全生命周期管理\n"
+                + "2、跟踪信息化、数字化及MES系统领域的技术动态，主动学习新技术\n"
+                + "【专业要求】\n向所有理工科专业开放\n"
+                + "【工作地点】\n广东惠州\n"
+                + "【投递路径1】邮箱：hr@example.com（请注明：学校+岗位+姓名）\n"
+                + "【投递路径2】网申链接：https://example.com/recruitment";
+        List<Map<String, Object>> reqs = (List<Map<String, Object>>) engine.parseJob(jd).get("requirements");
+
+        String all = reqs.toString();
+        assertFalse(all.contains("【岗位职责】"));
+        assertFalse(all.contains("【工作地点】"));
+        assertFalse(all.contains("广东惠州"));
+        assertFalse(all.contains("hr@example.com"));
+        assertFalse(all.contains("https://"));
+        assertTrue(all.contains("理工科专业"));
+        assertTrue(all.contains("MES"));
+    }
+
     private Skill skill(long id, String name, String aliases) {
         Skill s = new Skill();
         s.setId(id);
