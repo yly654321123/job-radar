@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -43,6 +44,14 @@ class GlobalExceptionHandlerTest {
     void mapsMethodAndPathErrors() {
         assertEquals(405, handler.handleMethodNotSupported(new HttpRequestMethodNotSupportedException("POST")).getCode());
         assertEquals(404, handler.handleNotFound(new NoResourceFoundException(HttpMethod.GET, "/api/nope")).getCode());
+    }
+
+    @Test
+    void mapsUnsupportedMediaTypeTo415() {
+        Result<Void> r = handler.handleMediaTypeNotSupported(
+                new HttpMediaTypeNotSupportedException("text/plain"));
+        assertEquals(415, r.getCode());
+        assertTrue(r.getMessage().contains("application/json"));
     }
 
     @Test
