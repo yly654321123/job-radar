@@ -81,9 +81,9 @@ def main():
     # A. 新账号空态
     name, TOKEN, user = new_user("empty")
     for p in ["/api/jobs", "/api/applications", "/api/resumes", "/api/interviews",
-              "/api/dashboard/workbench", "/api/dashboard/insights", "/api/admin/skills"]:
-        r = api("GET", p, expect=(0, 403))
-        check(r is not None and r.get("code") in (0, 403), f"空态访问 {p}", str(r)[:120])
+              "/api/dashboard/workbench", "/api/dashboard/insights"]:
+        r = api("GET", p, expect=(0,))
+        check(r is not None and r.get("code") == 0, f"空态访问 {p}", str(r)[:120])
     wb = api("GET", "/api/dashboard/workbench")
     check(wb["data"]["stats"]["activeApplications"] == 0, "空态看板统计为 0", str(wb["data"]["stats"]))
     ins = api("GET", "/api/dashboard/insights")

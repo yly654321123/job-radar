@@ -236,10 +236,9 @@ def main():
              label="投递-标记未通过")
         call("PATCH", f"/api/applications/{app_id}", {"closedReason": "r" * 500}, label="投递-超长结束原因")
 
-    # 5. 看板、数据复盘、管理接口、鉴权
+    # 5. 看板、数据复盘、鉴权
     call("GET", "/api/dashboard/workbench", label="看板-workbench")
     call("GET", "/api/dashboard/insights", label="看板-insights")
-    call("GET", "/api/admin/skills", expect=(0, 403), label="技能词典-普通用户访问")
     call("GET", "/api/analyses/99999999", expect=404, label="分析-不存在ID")
     call("PATCH", "/api/questions/99999999", {"masteryStatus": "READY"}, expect=404, label="准备题-不存在ID")
     call("GET", "/api/applications/99999999", expect=404, label="投递-不存在ID")

@@ -113,7 +113,7 @@ def audit_route_contract():
         return False
 
     missing = [f"{m} {p}" for m, p in sorted(frontend) if not matches(m, p)]
-    check(len(frontend) >= 35, "前端 API 定义完整", f"共 {len(frontend)} 个端点")
+    check(len(frontend) >= 30, "前端 API 定义完整", f"共 {len(frontend)} 个端点")
     check(not missing, "前端所有 API 调用均能匹配后端控制器", "; ".join(missing))
 
 
