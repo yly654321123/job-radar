@@ -287,6 +287,37 @@
 
 ---
 
+## 12-23（第 4 天 · 功能收敛：移除管理端与管理员账号）
+
+**今日实际工作**
+- 重新审视演示范围：管理端（技能词典维护、AI 调用日志）与管理员账号属于低频辅助功能，答辩演示用不上，反而分散讲解重点、增加文档与测试维护面，决定整体移除
+- 前端：删除 `AdminView.vue`、路由 `/admin` 与管理员守卫、侧栏管理端入口、`isAdmin`、`adminApi`，设置页去掉账号角色与管理入口
+- 后端：删除 `AdminController`，移除 `SkillMapper`/`AiLogMapper` 仅供管理端使用的查询与增删改方法、`Requests.SkillInput`；用户表与 JWT 去掉 `role` 字段，`JwtUtil`/`UserContext`/`AuthService`/`UserMapper`/`DemoDataInitializer` 同步简化
+- 数据库：`database/schema.sql` 去掉 `sys_user.role`；本地库删除旧 `admin` 记录并 `DROP COLUMN role`
+- 文档：README 与 `docs/代码说明文档.md` 去掉管理端章节、管理员账号、`/api/admin` 接口与 `10-admin.png` 截图
+
+**遇到的问题 & 解决**
+- 问题：管理端入口只有管理员账号可见，演示时反而不容易讲清，且管理端接口需要单独的角色分支，增加理解成本
+- 解决：彻底收敛为单角色用户体系，保留核心的岗位解析、证据化匹配、投递看板与复盘；管理员账号不再写入，登录返回「用户名或密码错误」
+
+**验证结果**
+- `mvn -o test`：全部通过
+- `npm run build`：构建通过，无警告
+- 四套接口回归：`api_smoke_test.py` 67/67、`api_edge_test.py` 96/96、`api_business_test.py` 179/179、`api_integrity_test.py` 13/13
+- `admin / admin123` 登录失败；`demo / demo123` 正常登录，返回字段不再含 `role`
+- 后端日志 `Unhandled exception` 为 0
+
+**今日 commit**
+- refactor(scope): 移除管理端页面、接口与管理员角色
+- test: 同步移除管理端相关回归用例
+- docs: 补充 12-23 功能收敛记录
+
+**明日计划**
+- 答辩准备：整理匹配算法（70/30 计分、证据回验、规则降级）与投递状态机的讲解提纲
+- 检查 README 与代码说明文档中的版本号、启动命令和截图是否与当前代码一致
+
+---
+
 ## 模板（每天复制这一段填写）
 
 ```
