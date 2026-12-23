@@ -55,6 +55,8 @@ class ApplicationServiceTest {
         app.setAppliedAt(LocalDateTime.of(2026, 12, 1, 9, 0));
         app.setClosedReason("");
         when(applicationMapper.findById(10L)).thenReturn(app);
+        when(applicationMapper.updateStageIfCurrent(anyLong(), anyString(), anyString(), any(), anyString()))
+                .thenReturn(1);
         when(applicationMapper.listEvents(10L)).thenReturn(List.of());
         when(interviewMapper.listByApplication(10L)).thenReturn(List.of());
         when(matchMapper.findLatestSuccessByJob(2L)).thenReturn(null);
@@ -65,7 +67,7 @@ class ApplicationServiceTest {
     void forwardTransitionUpdatesStageAndWritesEvent() {
         service.changeStage(1L, 10L, new Requests.StageChange("interview", "", ""));
 
-        verify(applicationMapper).updateStage(10L, "INTERVIEW", app.getAppliedAt(), "");
+        verify(applicationMapper).updateStageIfCurrent(10L, "APPLIED", "INTERVIEW", app.getAppliedAt(), "");
         ArgumentCaptor<ApplicationEvent> cap = ArgumentCaptor.forClass(ApplicationEvent.class);
         verify(applicationMapper).insertEvent(cap.capture());
         ApplicationEvent ev = cap.getValue();
@@ -81,7 +83,7 @@ class ApplicationServiceTest {
                 () -> service.changeStage(1L, 10L, new Requests.StageChange("TO_APPLY", null, null)));
 
         assertTrue(ex.getMessage().contains("不能从"));
-        verify(applicationMapper, never()).updateStage(anyLong(), anyString(), any(), any());
+        verify(applicationMapper, never()).updateStageIfCurrent(anyLong(), anyString(), anyString(), any(), anyString());
         verify(applicationMapper, never()).insertEvent(any());
     }
 
@@ -93,7 +95,7 @@ class ApplicationServiceTest {
 
         String expected = reason.trim();
         expected = expected.length() > 280 ? expected.substring(0, 280) : expected;
-        verify(applicationMapper).updateStage(10L, "REJECTED", app.getAppliedAt(), expected);
+        verify(applicationMapper).updateStageIfCurrent(10L, "APPLIED", "REJECTED", app.getAppliedAt(), expected);
 
         ArgumentCaptor<ApplicationEvent> cap = ArgumentCaptor.forClass(ApplicationEvent.class);
         verify(applicationMapper).insertEvent(cap.capture());
@@ -109,12 +111,24 @@ class ApplicationServiceTest {
 
         service.changeStage(1L, 10L, new Requests.StageChange("TO_APPLY", "重新考虑这家公司", null));
 
-        verify(applicationMapper).updateStage(10L, "TO_APPLY", app.getAppliedAt(), "");
+        verify(applicationMapper).updateStageIfCurrent(10L, "REJECTED", "TO_APPLY", app.getAppliedAt(), "");
         ArgumentCaptor<ApplicationEvent> cap = ArgumentCaptor.forClass(ApplicationEvent.class);
         verify(applicationMapper).insertEvent(cap.capture());
         assertEquals("REJECTED", cap.getValue().getFromStage());
         assertEquals("TO_APPLY", cap.getValue().getToStage());
         assertEquals("重新考虑这家公司", cap.getValue().getNote());
+    }
+
+    @Test
+    @DisplayName("并发流转冲突时拒绝更新且不写重复事件")
+    void concurrentStageChangeIsRejected() {
+        when(applicationMapper.updateStageIfCurrent(anyLong(), anyString(), anyString(), any(), anyString()))
+                .thenReturn(0);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.changeStage(1L, 10L, new Requests.StageChange("INTERVIEW", "", "")));
+        assertTrue(ex.getMessage().contains("已被其他操作更新"));
+        verify(applicationMapper, never()).insertEvent(any());
     }
 
     @Test
@@ -152,7 +166,7 @@ class ApplicationServiceTest {
         ArgumentCaptor<Interview> ic = ArgumentCaptor.forClass(Interview.class);
         verify(interviewMapper).insert(ic.capture());
         assertEquals(2, ic.getValue().getRoundNo());
-        verify(applicationMapper, never()).updateStage(anyLong(), anyString(), any(), any());
+        verify(applicationMapper, never()).updateStageIfCurrent(anyLong(), anyString(), anyString(), any(), anyString());
         verify(applicationMapper, never()).insertEvent(any());
     }
 }
