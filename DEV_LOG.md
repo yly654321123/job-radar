@@ -341,6 +341,41 @@
 
 ---
 
+## 12-24（第 5 天 · 并发缺陷定位与回归加固）
+
+**今日实际工作**
+- 新增 `tools/api_explore_test.py`：覆盖跨用户越权隔离（19 组写/读操作）、7×7 投递状态机全矩阵、极端分页参数、SQL 特殊字符与 LIKE 转义、面试时间/结果边界、重复操作幂等、24365 真实岗位抽样分析，共 120 条断言
+- 修复并发预约面试缺陷：
+  - `ApplicationService.addInterview` 改为 `synchronized`，插入前校验同轮次是否已存在，自动推进阶段改用 `updateStageIfCurrent` 乐观条件更新
+  - `ApplicationService.updateInterview` 修改轮次时同样校验唯一性
+  - `InterviewMapper` 新增 `countByApplicationAndRound`
+  - `database/schema.sql` 与现有 MySQL 表新增唯一索引 `uk_interview_app_round (application_id, round_no)`
+  - `ApplicationServiceTest` 同步更新断言并补充「重复轮次拒绝」「阶段冲突拒绝」两个单测
+- 修复 `tools/api_smoke_test.py` 异步时序：触发分析后等待分析完成再生成面试题
+- 在 `tools/api_integrity_test.py` 补充「4 次并发预约面试仅一次成功且无 500」等 3 条一致性断言
+
+**遇到的问题 & 解决**
+- 问题：4 次并发预约同一轮面试，产生 2 条重复日程并伴随 2 次 500（MySQL 死锁：插入 interview 获取 application 共享锁与更新 stage 的排他锁交叉）
+- 解决：服务层同步 + 同轮次查重 + 乐观阶段更新，数据库层加唯一索引兜底；清理测试库 1 条历史重复日程后建索引成功
+- 问题：冒烟测试偶发「请先完成一次匹配分析，再生成针对性面试题」，非后端缺陷
+- 解决：测试中轮询 `/api/analyses/{id}` 至非 PROCESSING 后再继续，连续两轮回归稳定
+
+**验证结果**
+- 后端单测 40 个用例全部通过
+- 五套 Python 端到端回归连续两轮全部通过：冒烟 68/69、业务 179、一致性 16、边界 96、探索性 120
+- 49 条真实 24365 岗位全量分析：49/49 成功，均分 49.4，满分 0 条，证据链与回验无异常
+
+**今日 commit**
+- test: 新增跨用户越权与状态机矩阵探索性回归
+- fix(interview): 修复并发预约面试死锁与重复轮次
+- test: 补充并发面试回归用例并稳定冒烟测试时序
+- docs: 补充 12-24 并发缺陷与验证记录
+
+**明日计划**
+- 答辩准备：整理并发控制（乐观条件更新、同步去重、唯一索引三层防护）与匹配算法讲解提纲
+
+---
+
 ## 模板（每天复制这一段填写）
 
 ```
