@@ -99,7 +99,8 @@ function onLogout() {
 }
 
 onMounted(async () => {
-  if (!auth.user) auth.refreshMe()
+  // 始终向后端核对一次用户资料，避免本地缓存与数据库不一致（如改名、改目标城市后仍显示旧值）
+  auth.refreshMe()
   try {
     const data = await dashboardApi.workbench()
     todoCount.value = (data.followUps || []).length

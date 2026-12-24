@@ -353,6 +353,8 @@
   - `ApplicationServiceTest` 同步更新断言并补充「重复轮次拒绝」「阶段冲突拒绝」两个单测
 - 修复 `tools/api_smoke_test.py` 异步时序：触发分析后等待分析完成再生成面试题
 - 在 `tools/api_integrity_test.py` 补充「4 次并发预约面试仅一次成功且无 500」等 3 条一致性断言
+- 修复前端用户资料缓存不刷新：`AppLayout.vue` 挂载时始终调用 `refreshMe()` 核对后端资料，避免服务端资料变更后界面仍显示本地旧值
+- 补充仓库门面：`README.md` 顶部嵌入工作台截图、目录树补全 `tools/` 与 `DEV_LOG.md`，新增 MIT `LICENSE`
 
 **遇到的问题 & 解决**
 - 问题：4 次并发预约同一轮面试，产生 2 条重复日程并伴随 2 次 500（MySQL 死锁：插入 interview 获取 application 共享锁与更新 stage 的排他锁交叉）
