@@ -195,8 +195,17 @@ def main():
         call("POST", f"/api/jobs/{jid}/parse", label="岗位-重新解析")
         call("PUT", f"/api/jobs/{jid}/requirements", {"requirements": [{"reqType": "BOGUS", "content": "x"}]},
              expect=(0, 400), label="岗位-非法要求类型")
-        call("POST", f"/api/jobs/{jid}/analyze", {"resumeId": rid} if rid else {},
-             expect=(0, 400), label="岗位-触发匹配分析")
+        started = call("POST", f"/api/jobs/{jid}/analyze", {"resumeId": rid} if rid else {},
+                       expect=(0, 400), label="岗位-触发匹配分析")
+        if started and started.get("code") == 0 and started.get("data", {}).get("analysisId"):
+            import time
+            aid = started["data"]["analysisId"]
+            deadline = time.time() + 15
+            while time.time() < deadline:
+                st = call("GET", f"/api/analyses/{aid}", expect=(0, 404))
+                if st and st.get("code") == 0 and st["data"].get("status") != "PROCESSING":
+                    break
+                time.sleep(0.2)
         call("GET", f"/api/jobs/{jid}/questions", label="岗位-准备题列表")
         call("POST", f"/api/jobs/{jid}/questions/generate", label="岗位-生成准备题")
 

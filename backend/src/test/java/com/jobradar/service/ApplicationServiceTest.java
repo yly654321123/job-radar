@@ -149,11 +149,34 @@ class ApplicationServiceTest {
         assertEquals("PENDING", saved.getResult());
         assertTrue(saved.getNotes().contains("准备项目介绍"));
 
-        verify(applicationMapper).updateStage(eq(10L), eq("INTERVIEW"), any(LocalDateTime.class), eq(""));
+        verify(applicationMapper).updateStageIfCurrent(eq(10L), eq("TO_APPLY"), eq("INTERVIEW"),
+                any(LocalDateTime.class), eq(""));
         ArgumentCaptor<ApplicationEvent> ec = ArgumentCaptor.forClass(ApplicationEvent.class);
         verify(applicationMapper).insertEvent(ec.capture());
         assertEquals("TO_APPLY", ec.getValue().getFromStage());
         assertEquals("INTERVIEW", ec.getValue().getToStage());
+    }
+
+    @Test
+    @DisplayName("同一投递重复预约同一轮面试会被拒绝")
+    void addInterviewRejectsDuplicateRound() {
+        when(interviewMapper.countByApplicationAndRound(10L, 2)).thenReturn(1);
+        BizException ex = assertThrows(BizException.class, () -> service.addInterview(1L, 10L,
+                new Requests.InterviewInput(2, LocalDateTime.of(2026, 12, 25, 14, 0), null, "", null)));
+        assertTrue(ex.getMessage().contains("已存在"));
+        verify(interviewMapper, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("添加面试时若阶段已被其他操作更新，则拒绝且不写事件")
+    void addInterviewRejectsStaleStage() {
+        app.setStage("TO_APPLY");
+        when(applicationMapper.updateStageIfCurrent(anyLong(), anyString(), anyString(), any(), anyString()))
+                .thenReturn(0);
+        BizException ex = assertThrows(BizException.class, () -> service.addInterview(1L, 10L,
+                new Requests.InterviewInput(null, LocalDateTime.of(2026, 12, 25, 14, 0), null, "", null)));
+        assertTrue(ex.getMessage().contains("已被其他操作更新"));
+        verify(applicationMapper, never()).insertEvent(any());
     }
 
     @Test

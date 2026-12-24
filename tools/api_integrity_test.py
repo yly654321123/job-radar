@@ -193,6 +193,24 @@ def main():
     cleared = call("GET", f"/api/applications/{app_id}")["data"]["application"]
     check(cleared.get("nextActionAt") is None, "下一步提醒已清除", str(cleared.get("nextActionAt")))
 
+    # 6. 并发预约同一轮面试：不得死锁 500，也不得产生重复日程
+    itv_job = call("POST", "/api/jobs", {
+        "company": "并发面试公司", "jobTitle": "后端开发", "jdRaw": jd
+    })
+    iapp = itv_job["data"]["application"]["id"]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        itv_results = list(pool.map(
+            lambda _: call("POST", f"/api/applications/{iapp}/interviews",
+                           {"interviewTime": "2099-08-01T10:00:00", "roundNo": 1}, expect=(0, 400)),
+            range(4)))
+    itv_codes = [r.get("code") if r else None for r in itv_results]
+    check(all(c in (0, 400) for c in itv_codes) and itv_codes.count(0) == 1,
+          "4 次并发预约面试仅一次成功且无 500", str(itv_codes))
+    itv_detail = call("GET", f"/api/applications/{iapp}")["data"]
+    check(len(itv_detail["interviews"]) == 1, "并发预约未产生重复面试日程", str(itv_detail["interviews"]))
+    check([e for e in itv_detail["events"] if e["toStage"] == "INTERVIEW"].__len__() == 1,
+          "自动推进面试阶段只写一条事件")
+
     passed = sum(1 for c in CHECKS if c[1])
     print(f"\n一致性断言: {len(CHECKS)}  通过: {passed}  失败: {len(CHECKS) - passed}")
     if FAILURES:
