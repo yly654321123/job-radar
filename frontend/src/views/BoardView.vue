@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">投递看板</h1>
-        <p class="page-desc">从左到右就是完整的求职漏斗。拖动卡片可以更新阶段，点开卡片能安排下一步、记录面试并回看推进历程。</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-ghost" :disabled="loading" @click="load()"><RefreshCw :size="14" />刷新</button>
@@ -345,6 +344,16 @@ function resultTone(r) {
   return { PENDING: 'tone-sand', PASSED: 'tone-green', FAILED: 'tone-red' }[r] || 'tone-gray'
 }
 
+function byScoreDesc(a, b) {
+  const sa = a.score == null ? null : Number(a.score)
+  const sb = b.score == null ? null : Number(b.score)
+  const byId = (b.id || 0) - (a.id || 0)
+  if (sa == null && sb == null) return byId
+  if (sa == null) return 1
+  if (sb == null) return -1
+  return sb - sa || byId
+}
+
 function distribute(list) {
   const buckets = {}
   columns.value.forEach((c) => { buckets[c.stage] = [] })
@@ -353,8 +362,8 @@ function distribute(list) {
     if (buckets[a.stage]) buckets[a.stage].push(a)
     else end.push(a)
   }
-  columns.value.forEach((c) => { c.items = buckets[c.stage] })
-  ended.value = end
+  columns.value.forEach((c) => { c.items = buckets[c.stage].sort(byScoreDesc) })
+  ended.value = end.sort(byScoreDesc)
 }
 
 async function load(silent = false) {

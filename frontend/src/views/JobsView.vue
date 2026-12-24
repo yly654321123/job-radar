@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">岗位库</h1>
-        <p class="page-desc">每一条 JD 都被拆成可对照的要求清单。先录入，再分析，最后决定值不值得投。</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-primary" @click="openCreate"><Plus :size="15" />新增岗位</button>
@@ -19,6 +18,9 @@
       <el-select v-model="filters.stage" placeholder="全部阶段" clearable style="width: 150px" @change="load">
         <el-option label="全部阶段" value="" />
         <el-option v-for="s in stageOptions" :key="s.value" :label="s.label" :value="s.value" />
+      </el-select>
+      <el-select v-model="filters.sort" style="width: 155px" @change="applySort">
+        <el-option v-for="s in sortOptions" :key="s.value" :label="s.label" :value="s.value" />
       </el-select>
       <button class="btn btn-ghost btn-sm" @click="load">筛选</button>
       <span class="filter-count muted small">{{ loading ? '加载中…' : `共 ${jobs.length} 个岗位` }}</span>
@@ -48,12 +50,12 @@
     </div>
 
     <div v-else class="job-list panel">
-      <button v-for="job in jobs" :key="job.id" class="job-row" @click="goDetail(job)">
+      <div v-for="job in jobs" :key="job.id" class="job-row" role="button" tabindex="0" @click="goDetail(job)" @keyup.enter="goDetail(job)">
         <span class="mono-box" :class="monoTone(job.company)">{{ monogram(job.company) }}</span>
         <span class="job-main">
           <span class="job-company">{{ job.company || '未填写公司' }}</span>
           <span class="job-title">{{ job.jobTitle || '未命名岗位' }}</span>
-          <span class="job-meta">{{ job.city || '城市未填' }} · {{ salaryText(job.salaryMin, job.salaryMax) }} · {{ job.parseStatus === 'PARSED' ? '要求已解析' : '待解析' }}<template v-if="job.sourceUrl"> · {{ job.sourceUrl.includes('job.ncss.cn') ? '来源：24365 平台' : '含来源链接' }}</template></span>
+          <span class="job-meta">{{ job.city || '城市未填' }} · {{ salaryText(job.salaryMin, job.salaryMax) }} · {{ job.parseStatus === 'PARSED' ? '要求已解析' : '待解析' }}<template v-if="job.sourceUrl"> · <a class="job-source-link" :href="job.sourceUrl" target="_blank" rel="noopener noreferrer" @click.stop>去申请（{{ job.sourceUrl.includes('job.ncss.cn') ? '24365 平台' : '原招聘页' }}）<ExternalLink :size="11" /></a></template></span>
         </span>
         <span class="job-score">
           <template v-if="job.latestScore != null">
@@ -71,7 +73,7 @@
           <small v-else class="muted">未设下一步</small>
         </span>
         <span class="job-arrow"><ChevronRight :size="17" /></span>
-      </button>
+      </div>
     </div>
 
     <el-drawer v-model="drawer" title="新增岗位" size="560px" :close-on-click-modal="!creating">
@@ -79,7 +81,7 @@
       <div class="form-grid">
         <label class="field">
           <span>公司名称 <i>*</i></span>
-          <el-input v-model.trim="form.company" placeholder="例如：云杉科技" :disabled="creating" />
+          <el-input v-model.trim="form.company" placeholder="例如：某某科技有限公司" :disabled="creating" />
         </label>
         <label class="field">
           <span>岗位名称 <i>*</i></span>
@@ -129,7 +131,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus, Search, X, ChevronRight } from 'lucide-vue-next'
+import { Plus, Search, X, ChevronRight, ExternalLink } from 'lucide-vue-next'
 import { jobApi } from '../api'
 import {
   PIPELINE, TERMINAL, STAGE_LABELS, stageLabel, stageTone, salaryText, scoreTone,
@@ -141,13 +143,18 @@ const router = useRouter()
 const jobs = ref([])
 const loading = ref(true)
 const error = ref('')
-const filters = reactive({ q: '', stage: '' })
+const filters = reactive({ q: '', stage: '', sort: 'score_desc' })
 const drawer = ref(false)
 const creating = ref(false)
 const formError = ref('')
 const form = reactive({ company: '', jobTitle: '', city: '', salaryMin: '', salaryMax: '', sourceUrl: '', jdRaw: '' })
 
 const stageOptions = [...PIPELINE, ...TERMINAL].map((s) => ({ value: s, label: STAGE_LABELS[s] }))
+const sortOptions = [
+  { value: 'score_desc', label: '匹配分从高到低' },
+  { value: 'score_asc', label: '匹配分从低到高' },
+  { value: 'latest', label: '最新录入' }
+]
 const toneList = ['mono-a', 'mono-b', 'mono-c', 'mono-d', 'mono-e']
 
 function monogram(name) {
@@ -162,6 +169,24 @@ function monoTone(name) {
 function isOverdue(t) {
   const d = parseTime(t)
   return d && d.getTime() < Date.now()
+}
+
+function sortJobs(list) {
+  const arr = [...list]
+  const byLatest = (a, b) => (b.id || 0) - (a.id || 0)
+  if (filters.sort === 'latest') return arr.sort(byLatest)
+  const dir = filters.sort === 'score_asc' ? 1 : -1
+  return arr.sort((a, b) => {
+    const sa = a.latestScore == null ? null : Number(a.latestScore)
+    const sb = b.latestScore == null ? null : Number(b.latestScore)
+    if (sa == null && sb == null) return byLatest(a, b)
+    if (sa == null) return 1
+    if (sb == null) return -1
+    return (sa - sb) * dir || byLatest(a, b)
+  })
+}
+function applySort() {
+  jobs.value = sortJobs(jobs.value)
 }
 
 function resetFilters() {
@@ -181,7 +206,7 @@ async function load() {
     const params = {}
     if (filters.q) params.q = filters.q
     if (filters.stage) params.stage = filters.stage
-    jobs.value = await jobApi.list(params)
+    jobs.value = sortJobs(await jobApi.list(params))
   } catch (e) {
     error.value = e.message || '加载失败'
   } finally {
@@ -274,6 +299,8 @@ onMounted(() => {
 .job-company { font-size: 11.5px; color: var(--muted); letter-spacing: .02em; }
 .job-title { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 .job-meta { font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-source-link { display: inline-flex; align-items: center; gap: 3px; color: var(--pine); text-decoration: none; font-weight: 500; }
+.job-source-link:hover { text-decoration: underline; }
 .job-score { width: 96px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; border-left: 1px solid var(--line-2); padding-left: 16px; }
 .job-score strong { font-family: var(--serif); font-size: 21px; line-height: 1.2; font-weight: 600; }
 .job-score small { font-size: 10.5px; color: var(--faint); margin-top: 2px; }

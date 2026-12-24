@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">设置</h1>
-        <p class="page-desc">完善求职目标后，顶栏和工作台的提醒会更有针对性；这些信息只保存在你自己的账号下。</p>
       </div>
     </div>
 

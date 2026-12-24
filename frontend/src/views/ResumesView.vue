@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">简历库</h1>
-        <p class="page-desc">每次修改都会另存为一个新版本，历史版本与分析记录不会被覆盖。匹配分析会从简历原文中截取证据句。</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-primary" @click="openAdd"><Plus :size="15" />添加简历</button>

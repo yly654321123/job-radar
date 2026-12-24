@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">数据复盘</h1>
-        <p class="page-desc">把投递过程里发生的事摊开看：在哪一环流失、最近有没有推进、哪些要求总是卡住你。</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-ghost" :disabled="loading" @click="load"><RefreshCw :size="14" />刷新</button>
@@ -29,41 +28,36 @@
         <div class="ledger-item">
           <span class="ledger-label">岗位记录</span>
           <div class="ledger-value mono">{{ data.totals.jobs ?? 0 }}</div>
-          <span class="ledger-sub">已录入的 JD 数量</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">简历版本</span>
           <div class="ledger-value mono">{{ data.totals.resumes ?? 0 }}</div>
-          <span class="ledger-sub">含历史版本</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">匹配分析</span>
           <div class="ledger-value mono">{{ data.totals.analyses ?? 0 }}</div>
-          <span class="ledger-sub">成功完成的次数</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">面试场次</span>
           <div class="ledger-value mono">{{ data.totals.interviews ?? 0 }}</div>
-          <span class="ledger-sub">已安排的面试</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">Offer</span>
           <div class="ledger-value mono">{{ data.totals.offers ?? 0 }}</div>
-          <span class="ledger-sub">当前处于 Offer 阶段</span>
         </div>
       </div>
 
       <div class="grid-2 mt-20">
         <section class="panel panel-pad">
           <div class="panel-head">
-            <h2 class="panel-title">推进漏斗 <span class="panel-sub">曾到达每个阶段的投递数</span></h2>
+            <h2 class="panel-title">推进漏斗</h2>
           </div>
           <div ref="funnelEl" class="chart chart-tall"></div>
         </section>
 
         <section class="panel panel-pad">
           <div class="panel-head">
-            <h2 class="panel-title">近 14 天动态 <span class="panel-sub">阶段变更次数</span></h2>
+            <h2 class="panel-title">近 14 天动态</h2>
           </div>
           <div ref="trendEl" class="chart chart-tall"></div>
         </section>
@@ -72,7 +66,7 @@
       <div class="grid-2 mt-20">
         <section class="panel panel-pad">
           <div class="panel-head">
-            <h2 class="panel-title">技能缺口 Top <span class="panel-sub">最新分析中标记为缺口的要求</span></h2>
+            <h2 class="panel-title">技能缺口 Top</h2>
           </div>
           <div v-if="data.topGaps?.length" ref="gapsEl" class="chart"></div>
           <div v-else class="empty chart-empty">
@@ -83,7 +77,7 @@
 
         <section class="panel panel-pad">
           <div class="panel-head">
-            <h2 class="panel-title">匹配分分布 <span class="panel-sub">每个岗位最新一次成功分析</span></h2>
+            <h2 class="panel-title">匹配分分布</h2>
           </div>
           <div v-if="data.totals.analyses > 0" ref="bucketEl" class="chart"></div>
           <div v-else class="empty chart-empty">
@@ -96,7 +90,7 @@
       <div class="grid-2 mt-20">
         <section class="panel panel-pad">
           <div class="panel-head">
-            <h2 class="panel-title">当前阶段分布 <span class="panel-sub">每条投递此刻所在的位置</span></h2>
+            <h2 class="panel-title">当前阶段分布</h2>
           </div>
           <div class="stage-list">
             <div v-for="(s, idx) in data.currentStages" :key="s.stage" class="stage-row">

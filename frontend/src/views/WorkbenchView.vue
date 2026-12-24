@@ -22,22 +22,18 @@
         <div class="ledger-item">
           <span class="ledger-label">进行中投递</span>
           <div class="ledger-value mono">{{ loading ? '—' : data.stats.activeApplications }}</div>
-          <span class="ledger-sub">待投递至 Offer 阶段</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">待跟进</span>
           <div class="ledger-value mono">{{ loading ? '—' : data.followUps.length }}</div>
-          <span class="ledger-sub">已设置下一步的投递</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">即将面试</span>
           <div class="ledger-value mono">{{ loading ? '—' : data.upcomingInterviews.length }}</div>
-          <span class="ledger-sub">待参加的面试安排</span>
         </div>
         <div class="ledger-item">
           <span class="ledger-label">本周已投递</span>
           <div class="ledger-value mono">{{ loading ? '—' : data.stats.weeklyApplied }}</div>
-          <span class="ledger-sub">本周记录为已投递</span>
         </div>
       </div>
 
@@ -59,7 +55,7 @@
         <div class="grid-main mt-20">
           <section class="panel panel-pad">
             <div class="panel-head">
-              <h2 class="panel-title">待跟进 <span class="panel-sub">按下一步时间排序</span></h2>
+              <h2 class="panel-title">待跟进</h2>
               <router-link to="/applications" class="panel-link">打开投递看板<ChevronRight :size="14" /></router-link>
             </div>
             <div v-if="!data.followUps.length" class="empty">
@@ -116,7 +112,7 @@
         <div class="grid-bottom mt-20">
           <section class="panel panel-pad">
             <div class="panel-head">
-              <h2 class="panel-title">优先投递建议 <span class="panel-sub">待投递中匹配分 ≥ 70 的岗位</span></h2>
+              <h2 class="panel-title">优先投递建议</h2>
               <router-link to="/jobs" class="panel-link">全部岗位<ChevronRight :size="14" /></router-link>
             </div>
             <div v-if="!data.highMatch.length" class="empty">
@@ -142,7 +138,6 @@
           <section class="panel panel-pad">
             <div class="panel-head">
               <h2 class="panel-title">推进漏斗</h2>
-              <span class="panel-sub">按投递事件统计</span>
             </div>
             <div class="funnel">
               <div v-for="(f, idx) in data.stats.funnel" :key="f.stage" class="funnel-row">
@@ -153,7 +148,6 @@
                 <span class="funnel-count mono">{{ f.count }}</span>
               </div>
             </div>
-            <p class="funnel-note">统计口径：曾经到达该阶段的投递数量（含后续被淘汰的投递）；演示账号的初始记录为系统预置样例。</p>
           </section>
         </div>
       </template>

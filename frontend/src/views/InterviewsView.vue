@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">面试日程</h1>
-        <p class="page-desc">所有面试安排集中在这里。面完及时记结果，系统会按表现提醒你回看对应的面试题。</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-ghost" :disabled="loading" @click="load"><RefreshCw :size="14" />刷新</button>
@@ -15,22 +14,18 @@
       <div class="ledger-item">
         <span class="ledger-label">待参加</span>
         <div class="ledger-value mono">{{ loading ? '—' : upcoming.length }}</div>
-        <span class="ledger-sub">尚未开始的面试</span>
       </div>
       <div class="ledger-item">
         <span class="ledger-label">待补结果</span>
         <div class="ledger-value mono">{{ loading ? '—' : pendingPast.length }}</div>
-        <span class="ledger-sub">时间已过但还没记录结果</span>
       </div>
       <div class="ledger-item">
         <span class="ledger-label">已通过</span>
         <div class="ledger-value mono">{{ loading ? '—' : passed.length }}</div>
-        <span class="ledger-sub">通过或进入下一轮的面试</span>
       </div>
       <div class="ledger-item">
         <span class="ledger-label">未通过</span>
         <div class="ledger-value mono">{{ loading ? '—' : failed.length }}</div>
-        <span class="ledger-sub">未通过的面试</span>
       </div>
     </div>
 
@@ -59,7 +54,7 @@
     <template v-else>
       <section v-if="upcoming.length" class="group mt-20">
         <div class="group-head">
-          <h2 class="section-title">即将进行 <span class="section-sub">{{ upcoming.length }} 场 · 按时间先后</span></h2>
+          <h2 class="section-title">即将进行 <span class="section-sub">{{ upcoming.length }} 场</span></h2>
         </div>
         <div class="panel">
           <article v-for="it in upcoming" :key="it.id" class="it-row">
@@ -93,7 +88,7 @@
 
       <section v-if="pendingPast.length" class="group mt-20">
         <div class="group-head">
-          <h2 class="section-title">等待补录结果 <span class="section-sub">面试时间已过，但还没有记录结果</span></h2>
+          <h2 class="section-title">等待补录结果</h2>
         </div>
         <div class="panel">
           <article v-for="it in pendingPast" :key="it.id" class="it-row">
@@ -125,7 +120,7 @@
 
       <section v-if="finished.length" class="group mt-20">
         <div class="group-head">
-          <h2 class="section-title">已结束 <span class="section-sub">{{ finished.length }} 场 · 最近的在前面</span></h2>
+          <h2 class="section-title">已结束 <span class="section-sub">{{ finished.length }} 场</span></h2>
         </div>
         <div class="panel">
           <article v-for="it in finished" :key="it.id" class="it-row finished">
