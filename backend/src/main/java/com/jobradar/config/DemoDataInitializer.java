@@ -13,6 +13,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -148,86 +149,38 @@ public class DemoDataInitializer implements CommandLineRunner {
         // ---------------- 岗位 + 投递 + 面试 + 分析 ----------------
         LocalDateTime now = LocalDateTime.now();
 
-        String jd1 = """
-                岗位职责：
-                1. 参与公司 SaaS 订单中心的后端开发，编写高质量 Java 代码；
-                2. 负责接口设计、文档编写与单元测试，配合前端完成联调。
-                任职要求：
-                1. 本科及以上学历，计算机相关专业，2026 届毕业生优先；
-                2. 熟悉 Java 基础，掌握面向对象、集合与多线程基本知识；
-                3. 熟悉 Spring Boot、Spring MVC、MyBatis 框架，有完整项目经验；
-                4. 熟悉 MySQL，了解索引、事务，能够编写复杂查询；
-                5. 了解 Redis 常用数据结构与缓存使用场景；
-                6. 熟悉 Git、Linux 常用命令，具备良好的编码习惯；
-                7. 有良好的沟通能力和团队协作意识，学习能力强。
-                加分项：
-                1. 了解 JVM 调优或 Docker 优先；
-                2. 有开源项目、技术博客或竞赛经历优先。
-                """;
-        Long job1 = seedJob(uid, resumeId, "云杉科技", "Java 后端开发实习生", "杭州", 4000, 6000, jd1,
+        List<Map<String, Object>> realJobs = loadRealJobs();
+        Map<String, Object> r0 = realJobs.get(0);
+        Long job1 = seedJob(
+                uid, resumeId, str(r0, "company"), str(r0, "title"), str(r0, "city"),
+                num(r0, "salary_min"), num(r0, "salary_max"), str(r0, "source_url"), str(r0, "jd_raw"),
                 "INTERVIEW", now.plusDays(1).withHour(20).withMinute(0).withSecond(0).withNano(0), "准备一面：复盘项目与 Java 基础", "",
                 List.of(new Ev(-6, 10, 0, null, "TO_APPLY", "创建岗位，加入待投递"),
                         new Ev(-6, 10, 30, "TO_APPLY", "APPLIED", "通过内推投递简历"),
                         new Ev(-2, 15, 0, "APPLIED", "INTERVIEW", "HR 约面：一面")),
                 List.of(new Mtg(2, 14, 0, 1, "视频面试", "PENDING", "准备项目难点与 MySQL 索引，提前 10 分钟进入会议")));
 
-        String jd2 = """
-                职位描述：
-                负责用户增长相关系统的后端开发，参与活动配置、优惠券与数据报表接口的实现。
-                任职要求：
-                1. 本科及以上学历，计算机相关专业；
-                2. 扎实的 Java 基础，熟悉集合、异常、多线程与 JVM 基本概念；
-                3. 熟悉 Spring Boot、MyBatis，了解 RESTful API 设计规范；
-                4. 熟悉 MySQL，掌握常用 SQL 与索引优化；
-                5. 了解 Redis、消息队列的使用；
-                6. 具备良好的学习能力与团队协作能力。
-                加分项：
-                1. 熟悉 Docker、Linux 部署优先；
-                2. 有数据分析或大模型应用经验优先。
-                """;
-        seedJob(uid, resumeId, "拾光互动", "Java 开发实习生（增长业务）", "杭州", 5000, 7000, jd2,
+        Map<String, Object> r1 = realJobs.get(1);
+        seedJob(
+                uid, resumeId, str(r1, "company"), str(r1, "title"), str(r1, "city"),
+                num(r1, "salary_min"), num(r1, "salary_max"), str(r1, "source_url"), str(r1, "jd_raw"),
                 "TO_APPLY", now.plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0), "按 JD 定制简历并投递", "",
                 List.of(new Ev(-1, 11, 0, null, "TO_APPLY", "创建岗位，加入待投递")), List.of());
 
-        String jd3 = """
-                岗位职责：
-                参与数据平台接口与任务调度系统开发，负责数据服务 API、权限管理与日志监控模块。
-                任职要求：
-                1. 本科及以上学历，计算机、软件工程相关专业；
-                2. 熟悉 Java 编程，掌握 Spring Boot、Spring MVC、MyBatis；
-                3. 熟悉 MySQL，了解事务隔离级别与索引原理；
-                4. 了解 Linux 环境与常用命令，能够编写 Shell 脚本优先；
-                5. 了解消息队列（Kafka 或 RabbitMQ）的基本原理；
-                6. 了解 Docker 容器化部署；
-                7. 具备较强的问题分析能力与沟通能力。
-                加分项：
-                1. 有 Python 数据处理经验优先；
-                2. 了解 Elasticsearch 优先。
-                """;
-        seedJob(uid, resumeId, "星桥数据", "后端开发实习生（数据平台）", "上海", 6000, 8000, jd3,
+        Map<String, Object> r2 = realJobs.get(2);
+        seedJob(
+                uid, resumeId, str(r2, "company"), str(r2, "title"), str(r2, "city"),
+                num(r2, "salary_min"), num(r2, "salary_max"), str(r2, "source_url"), str(r2, "jd_raw"),
                 "WRITTEN_TEST", now.plusDays(1).withHour(20).withMinute(0).withSecond(0).withNano(0), "完成在线笔试（限时 90 分钟）", "",
                 List.of(new Ev(-4, 14, 0, null, "TO_APPLY", "创建岗位，加入待投递"),
                         new Ev(-3, 10, 0, "TO_APPLY", "APPLIED", "官网投递简历"),
                         new Ev(-1, 18, 0, "APPLIED", "WRITTEN_TEST", "收到在线笔试链接")),
                 List.of());
 
-        String jd4 = """
-                岗位职责：
-                1. 负责工业物联网平台后端服务的设计与开发；
-                2. 参与系统性能优化、线上问题排查与技术文档沉淀。
-                任职要求：
-                1. 本科及以上学历，计算机相关专业，有实习经验优先；
-                2. 熟悉 Java，理解 JVM 内存模型与垃圾回收机制；
-                3. 熟练掌握 Spring Boot、Spring MVC、MyBatis，了解微服务架构；
-                4. 熟悉 MySQL，能够进行慢查询分析与索引优化；
-                5. 熟悉 Redis 缓存设计，了解缓存穿透、击穿、雪崩的解决方案；
-                6. 了解消息队列与多线程编程，有高并发场景实践经验优先；
-                7. 良好的团队协作与沟通能力，责任心强。
-                加分项：
-                1. 熟悉 Docker、Linux 运维优先；
-                2. 有 Kubernetes 或 Spring Cloud 经验优先。
-                """;
-        seedJob(uid, resumeId, "青柠智造", "初级 Java 工程师", "杭州", 8000, 12000, jd4,
+        Map<String, Object> r3 = realJobs.get(3);
+        seedJob(
+                uid, resumeId, str(r3, "company"), str(r3, "title"), str(r3, "city"),
+                num(r3, "salary_min"), num(r3, "salary_max"), str(r3, "source_url"), str(r3, "jd_raw"),
                 "OFFER", now.plusDays(2).withHour(11).withMinute(0).withSecond(0).withNano(0), "对比 Offer，确认入职意向", "",
                 List.of(new Ev(-18, 10, 0, null, "TO_APPLY", "创建岗位，加入待投递"),
                         new Ev(-16, 9, 30, "TO_APPLY", "APPLIED", "官网投递简历"),
@@ -236,20 +189,10 @@ public class DemoDataInitializer implements CommandLineRunner {
                         new Ev(-3, 16, 0, "INTERVIEW", "OFFER", "收到实习 Offer，已进入意向确认")),
                 List.of(new Mtg(-5, 14, 0, 2, "现场面试", "PASSED", "技术负责人面，重点聊了订单中心重构与索引优化")));
 
-        String jd5 = """
-                岗位职责：
-                参与离线数据仓库与实时计算任务开发，负责数据清洗、ETL 与报表产出。
-                任职要求：
-                1. 本科及以上学历，计算机相关专业；
-                2. 熟悉 Hadoop、Hive、Spark 等大数据组件，了解 MapReduce 原理；
-                3. 熟悉 Scala 或 Python，能够编写数据处理脚本；
-                4. 熟悉 Kafka、Flink 实时计算优先；
-                5. 有数据仓库建模经验，了解维度建模；
-                6. 良好的沟通能力与团队协作意识。
-                加分项：
-                1. 有大数据竞赛或实习经历优先。
-                """;
-        seedJob(uid, resumeId, "青禾数据", "大数据开发实习生", "南京", 4000, 6000, jd5,
+        Map<String, Object> r4 = realJobs.get(4);
+        seedJob(
+                uid, resumeId, str(r4, "company"), str(r4, "title"), str(r4, "city"),
+                num(r4, "salary_min"), num(r4, "salary_max"), str(r4, "source_url"), str(r4, "jd_raw"),
                 "REJECTED", null, "", "岗位方向偏向大数据，匹配度不足",
                 List.of(new Ev(-15, 10, 0, null, "TO_APPLY", "创建岗位，加入待投递"),
                         new Ev(-14, 11, 0, "TO_APPLY", "APPLIED", "投递简历"),
@@ -263,8 +206,28 @@ public class DemoDataInitializer implements CommandLineRunner {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> loadRealJobs() throws Exception {
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("data/ncss_engineering_jobs.json")) {
+            if (in == null) throw new IllegalStateException("missing classpath data/ncss_engineering_jobs.json");
+            Map<String, Object> root = objectMapper.readValue(in, Map.class);
+            return (List<Map<String, Object>>) root.get("jobs");
+        }
+    }
+
+    private static String str(Map<String, Object> m, String key) {
+        Object v = m.get(key);
+        return v == null ? "" : String.valueOf(v);
+    }
+
+    private static Integer num(Map<String, Object> m, String key) {
+        Object v = m.get(key);
+        if (v == null || String.valueOf(v).isBlank()) return null;
+        try { return (int) Double.parseDouble(String.valueOf(v)); } catch (NumberFormatException e) { return null; }
+    }
+
     private Long seedJob(Long userId, Long resumeId, String company, String title, String city,
-                         Integer salaryMin, Integer salaryMax, String jdRaw, String targetStage,
+                         Integer salaryMin, Integer salaryMax, String sourceUrl, String jdRaw, String targetStage,
                          LocalDateTime nextActionAt, String nextActionNote, String closedReason,
                          List<Ev> events, List<Mtg> meetings) throws Exception {
         Job job = new Job();
@@ -274,7 +237,7 @@ public class DemoDataInitializer implements CommandLineRunner {
         job.setCity(city);
         job.setSalaryMin(salaryMin);
         job.setSalaryMax(salaryMax);
-        job.setSourceUrl("");
+        job.setSourceUrl(sourceUrl == null ? "" : sourceUrl);
         job.setJdRaw(jdRaw.stripIndent().trim());
         job.setJdHash(HashUtil.sha256(job.getJdRaw()));
         job.setParseStatus("PARSED");
