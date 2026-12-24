@@ -163,6 +163,7 @@ CREATE TABLE interview (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_interview_user_time (user_id, interview_time),
   KEY idx_interview_app (application_id),
+  UNIQUE KEY uk_interview_app_round (application_id, round_no),
   CONSTRAINT fk_interview_app FOREIGN KEY (application_id) REFERENCES application(id) ON DELETE CASCADE,
   CONSTRAINT fk_interview_user FOREIGN KEY (user_id) REFERENCES sys_user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='面试日程';

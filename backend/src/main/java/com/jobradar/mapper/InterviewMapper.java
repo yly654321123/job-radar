@@ -20,6 +20,9 @@ public interface InterviewMapper {
     @Select("select * from interview where application_id=#{applicationId} order by interview_time asc, id asc")
     List<Interview> listByApplication(Long applicationId);
 
+    @Select("select count(1) from interview where application_id=#{applicationId} and round_no=#{roundNo}")
+    int countByApplicationAndRound(Long applicationId, Integer roundNo);
+
     @Select("select * from interview where id=#{id}")
     Interview findById(Long id);
 

@@ -115,9 +115,12 @@ public class ApplicationService {
     }
 
     @Transactional
-    public Map<String, Object> addInterview(Long userId, Long appId, Requests.InterviewInput req) {
+    public synchronized Map<String, Object> addInterview(Long userId, Long appId, Requests.InterviewInput req) {
         Application app = mustOwn(userId, appId);
         int round = req.roundNo() != null && req.roundNo() > 0 ? req.roundNo() : interviewMapper.listByApplication(appId).size() + 1;
+        if (interviewMapper.countByApplicationAndRound(appId, round) > 0) {
+            throw new BizException("该投递的第 " + round + " 轮面试已存在，请直接编辑已有日程");
+        }
         Interview it = new Interview();
         it.setApplicationId(appId);
         it.setUserId(userId);
@@ -133,7 +136,8 @@ public class ApplicationService {
         if (fi >= 0 && fi < PIPELINE.indexOf("INTERVIEW")) {
             String from = app.getStage();
             LocalDateTime appliedAt = app.getAppliedAt() == null ? LocalDateTime.now() : app.getAppliedAt();
-            applicationMapper.updateStage(appId, "INTERVIEW", appliedAt, "");
+            int updated = applicationMapper.updateStageIfCurrent(appId, from, "INTERVIEW", appliedAt, "");
+            if (updated != 1) throw new BizException("投递状态已被其他操作更新，请刷新后重试");
             ApplicationEvent ev = new ApplicationEvent();
             ev.setApplicationId(appId);
             ev.setFromStage(from);
@@ -146,7 +150,12 @@ public class ApplicationService {
 
     public Interview updateInterview(Long userId, Long id, Requests.InterviewInput req) {
         Interview it = mustOwnInterview(userId, id);
-        if (req.roundNo() != null && req.roundNo() > 0) it.setRoundNo(req.roundNo());
+        if (req.roundNo() != null && req.roundNo() > 0 && !req.roundNo().equals(it.getRoundNo())) {
+            if (interviewMapper.countByApplicationAndRound(it.getApplicationId(), req.roundNo()) > 0) {
+                throw new BizException("该投递的第 " + req.roundNo() + " 轮面试已存在");
+            }
+            it.setRoundNo(req.roundNo());
+        }
         if (req.interviewTime() != null) it.setInterviewTime(req.interviewTime());
         if (req.format() != null && !req.format().isBlank()) it.setFormat(req.format().trim());
         if (req.notes() != null) it.setNotes(req.notes().trim());
